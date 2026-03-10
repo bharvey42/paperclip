@@ -24,6 +24,7 @@ export function approvalService(db: Db) {
     };
   }
 
+
   async function getExistingApproval(id: string) {
     const existing = await db
       .select()
