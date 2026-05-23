@@ -26,7 +26,7 @@ import {
   overrideAdapterExecutionTargetRemoteCwd,
 } from "@paperclipai/adapter-utils/execution-target";
 import { discoverOpenCodeModels, ensureOpenCodeModelConfiguredAndAvailable } from "./models.js";
-import { parseOpenCodeJsonl } from "./parse.js";
+import { mergeOpenCodeOutputs, parseOpenCodeExport, parseOpenCodeJsonl } from "./parse.js";
 import { SANDBOX_INSTALL_COMMAND } from "../index.js";
 import { prepareOpenCodeRuntimeConfig } from "./runtime-config.js";
 
@@ -360,7 +360,25 @@ export async function testEnvironment(
           },
         );
 
-        const parsed = parseOpenCodeJsonl(probe.stdout);
+        let parsed = parseOpenCodeJsonl(probe.stdout);
+        // opencode 1.15.x `--format json` regressed and drops text events for
+        // successful streaming runs — fall back to `opencode export` so the
+        // hello probe still detects working installs. See parse.ts.
+        if (parsed.sessionId && !probe.timedOut && parsed.summary.length === 0) {
+          try {
+            const exportProc = await runChildProcess(
+              `opencode-envtest-export-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+              command,
+              ["export", parsed.sessionId],
+              { cwd, env: runtimeEnv, timeoutSec: 30, graceSec: 5, onLog: async () => {} },
+            );
+            if (!exportProc.timedOut && (exportProc.exitCode ?? 1) === 0) {
+              parsed = mergeOpenCodeOutputs(parsed, parseOpenCodeExport(exportProc.stdout));
+            }
+          } catch {
+            // Best effort — fall through with the JSONL-only result.
+          }
+        }
         const detail = summarizeProbeDetail(probe.stdout, probe.stderr, parsed.errorMessage);
         const authEvidence = `${parsed.errorMessage ?? ""}\n${probe.stdout}\n${probe.stderr}`.trim();
 

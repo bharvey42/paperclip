@@ -44,7 +44,13 @@ import {
   readPaperclipIssueWorkModeFromContext,
   resolvePaperclipDesiredSkillNames,
 } from "@paperclipai/adapter-utils/server-utils";
-import { isOpenCodeUnknownSessionError, parseOpenCodeJsonl } from "./parse.js";
+import {
+  isOpenCodeUnknownSessionError,
+  mergeOpenCodeOutputs,
+  parseOpenCodeExport,
+  parseOpenCodeJsonl,
+  type ParsedOpenCodeOutput,
+} from "./parse.js";
 import {
   ensureOpenCodeModelConfiguredAndAvailable,
   parseOpenCodeModelsOutput,
@@ -557,6 +563,37 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       return args;
     };
 
+    const exportSession = async (exportSessionId: string): Promise<ParsedOpenCodeOutput | null> => {
+      // Workaround: opencode 1.15.x `--format json` regressed and drops text
+      // and step_finish events for successful streaming runs. We recover the
+      // assistant text, usage, and cost from `opencode export <id>` which
+      // dumps the persisted session from SQLite.
+      try {
+        const proc = await runChildProcess(
+          `${runId}-export`,
+          command,
+          ["export", exportSessionId],
+          {
+            cwd,
+            env: runtimeEnv,
+            timeoutSec: 30,
+            graceSec: 5,
+            onLog: async () => {},
+          },
+        );
+        if (proc.timedOut || (proc.exitCode ?? 1) !== 0 || !proc.stdout) {
+          return null;
+        }
+        return parseOpenCodeExport(proc.stdout);
+      } catch (err) {
+        await onLog(
+          "stderr",
+          `[paperclip] opencode export ${exportSessionId} failed: ${err instanceof Error ? err.message : String(err)}\n`,
+        );
+        return null;
+      }
+    };
+
     const runAttempt = async (resumeSessionId: string | null) => {
       const args = buildArgs(resumeSessionId);
       if (onMeta) {
@@ -582,10 +619,17 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         onSpawn,
         onLog,
       });
+      const jsonlParsed = parseOpenCodeJsonl(proc.stdout);
+      const exportSessionId = jsonlParsed.sessionId ?? resumeSessionId;
+      // Only export if the JSONL stream looks incomplete (no text captured).
+      // When upstream fixes the formatter, the fast path stays untouched.
+      const needsExport =
+        Boolean(exportSessionId) && !proc.timedOut && jsonlParsed.summary.length === 0;
+      const exportParsed = needsExport && exportSessionId ? await exportSession(exportSessionId) : null;
       return {
         proc,
         rawStderr: proc.stderr,
-        parsed: parseOpenCodeJsonl(proc.stdout),
+        parsed: mergeOpenCodeOutputs(jsonlParsed, exportParsed),
       };
     };
 
