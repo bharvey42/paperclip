@@ -6,6 +6,7 @@ export interface ParsedOpenCodeOutput {
   usage: { inputTokens: number; cachedInputTokens: number; outputTokens: number };
   costUsd: number;
   errorMessage: string | null;
+  toolErrors: string[];
 }
 
 function emptyParsed(): ParsedOpenCodeOutput {
@@ -15,6 +16,7 @@ function emptyParsed(): ParsedOpenCodeOutput {
     usage: { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 },
     costUsd: 0,
     errorMessage: null,
+    toolErrors: [],
   };
 }
 
@@ -193,6 +195,7 @@ export function parseOpenCodeExport(stdout: string): ParsedOpenCodeOutput {
     usage,
     costUsd,
     errorMessage: errors.length > 0 ? errors.join("\n") : null,
+    toolErrors: [],
   };
 }
 
@@ -220,6 +223,7 @@ export function mergeOpenCodeOutputs(
     usage,
     costUsd,
     errorMessage: combinedErrors.length > 0 ? combinedErrors.join("\n") : null,
+    toolErrors: [...primary.toolErrors, ...fallback.toolErrors],
   };
 }
 

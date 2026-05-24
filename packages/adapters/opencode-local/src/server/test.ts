@@ -366,11 +366,12 @@ export async function testEnvironment(
         // hello probe still detects working installs. See parse.ts.
         if (parsed.sessionId && !probe.timedOut && parsed.summary.length === 0) {
           try {
-            const exportProc = await runChildProcess(
-              `opencode-envtest-export-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+            const exportProc = await runAdapterExecutionTargetProcess(
+              `${runId}-export`,
+              runtimeTarget,
               command,
               ["export", parsed.sessionId],
-              { cwd, env: runtimeEnv, timeoutSec: 30, graceSec: 5, onLog: async () => {} },
+              { cwd: runtimeCwd, env: runtimeEnv, timeoutSec: 30, graceSec: 5, onLog: async () => {} },
             );
             if (!exportProc.timedOut && (exportProc.exitCode ?? 1) === 0) {
               parsed = mergeOpenCodeOutputs(parsed, parseOpenCodeExport(exportProc.stdout));
