@@ -235,6 +235,7 @@ describe("mergeOpenCodeOutputs", () => {
     usage: { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 },
     costUsd: 0,
     errorMessage: null,
+    toolErrors: [] as string[],
   } as const;
 
   it("returns primary unchanged when fallback is null", () => {
@@ -250,6 +251,7 @@ describe("mergeOpenCodeOutputs", () => {
       usage: { inputTokens: 10, cachedInputTokens: 5, outputTokens: 3 },
       costUsd: 0.002,
       errorMessage: null,
+      toolErrors: [],
     };
     const merged = mergeOpenCodeOutputs(primary, fallback);
     expect(merged.summary).toBe("fallback text");
@@ -264,6 +266,7 @@ describe("mergeOpenCodeOutputs", () => {
       usage: { inputTokens: 100, cachedInputTokens: 50, outputTokens: 20 },
       costUsd: 0.01,
       errorMessage: null,
+      toolErrors: [],
     };
     const fallback = {
       sessionId: "ses_a",
@@ -271,6 +274,7 @@ describe("mergeOpenCodeOutputs", () => {
       usage: { inputTokens: 1, cachedInputTokens: 1, outputTokens: 1 },
       costUsd: 0.0001,
       errorMessage: null,
+      toolErrors: [],
     };
     const merged = mergeOpenCodeOutputs(primary, fallback);
     expect(merged.summary).toBe("primary text");
