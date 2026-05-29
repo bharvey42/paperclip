@@ -46,6 +46,7 @@ interface IssueRowProps {
   onMarkRead?: () => void;
   onArchive?: () => void;
   archiveDisabled?: boolean;
+  onPreNavigate?: () => void;
   className?: string;
   /** Pointer entered the row (used by list keyboard nav to track hover). */
   onMouseEnter?: () => void;
@@ -82,6 +83,7 @@ export function IssueRow({
   onMarkRead,
   onArchive,
   archiveDisabled,
+  onPreNavigate,
   className,
   onMouseEnter,
   treeGuides = 0,
@@ -170,7 +172,10 @@ export function IssueRow({
       data-inbox-issue-link
       id={checklistRowId}
       aria-current={checklistCurrentStep ? "step" : undefined}
-      onClickCapture={() => rememberIssueDetailLocationState(issuePathId, detailState)}
+      onClickCapture={() => {
+        onPreNavigate?.();
+        rememberIssueDetailLocationState(issuePathId, detailState);
+      }}
       onMouseEnter={onMouseEnter}
       className={cn(
         // No color transition on the row band: hover/selection must snap

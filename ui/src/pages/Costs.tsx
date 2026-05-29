@@ -15,7 +15,7 @@ import { costsApi } from "../api/costs";
 import { BillerSpendCard } from "../components/BillerSpendCard";
 import { BudgetIncidentCard } from "../components/BudgetIncidentCard";
 import { BudgetPolicyCard } from "../components/BudgetPolicyCard";
-import { EmptyState } from "../components/EmptyState";
+import { RequireCompany } from "../components/RequireCompany";
 import { FinanceBillerCard } from "../components/FinanceBillerCard";
 import { FinanceKindCard } from "../components/FinanceKindCard";
 import { FinanceTimelineCard } from "../components/FinanceTimelineCard";
@@ -528,15 +528,12 @@ export function Costs() {
     project: budgetPolicies.filter((policy) => policy.scopeType === "project"),
   }), [budgetPolicies]);
 
-  if (!selectedCompanyId) {
-    return <EmptyState icon={DollarSign} message="Select a company to view costs." />;
-  }
-
   const showCustomPrompt = preset === "custom" && !customReady;
   const showOverviewLoading = (spendLoading || financeLoading) && customReady;
   const overviewError = spendError ?? financeError;
 
   return (
+    <RequireCompany icon={DollarSign} message="Select a company to view costs.">
     <div className="space-y-6">
       <div className="space-y-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -1099,5 +1096,6 @@ export function Costs() {
         </TabsContent>
       </Tabs>
     </div>
+    </RequireCompany>
   );
 }

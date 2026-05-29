@@ -50,6 +50,7 @@ export function CloudAccessGate() {
     queryFn: () => authApi.getSession(),
     enabled: isAuthenticatedMode,
     retry: false,
+    staleTime: 5 * 60 * 1000,
   });
 
   const boardAccessQuery = useQuery({

@@ -108,28 +108,38 @@ export function PageSkeleton({ variant = "list" }: PageSkeletonProps) {
     return (
       <div className="space-y-6">
         <div className="space-y-3">
-          <Skeleton className="h-3 w-64" />
+          <Skeleton className="h-3 w-48" />
+          <Skeleton className="h-8 w-80" />
           <div className="flex items-center gap-2">
-            <Skeleton className="h-6 w-6" />
-            <Skeleton className="h-6 w-6" />
-            <Skeleton className="h-7 w-48" />
+            <Skeleton className="h-6 w-16 rounded-full" />
+            <Skeleton className="h-6 w-16 rounded-full" />
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-4 w-28" />
           </div>
-          <Skeleton className="h-4 w-40" />
         </div>
 
-        <div className="space-y-3">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-32 w-full" />
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-8 w-24" />
-            <Skeleton className="h-8 w-24" />
-            <Skeleton className="h-8 w-24" />
+        <div className="flex gap-6">
+          <div className="flex-1 space-y-3">
+            <div className="flex items-center gap-2 border-b border-border pb-2">
+              <Skeleton className="h-8 w-20" />
+              <Skeleton className="h-8 w-20" />
+              <Skeleton className="h-8 w-20" />
+            </div>
+            <Skeleton className="h-24 w-full rounded-lg" />
+            <Skeleton className="h-32 w-full rounded-lg" />
+            <Skeleton className="h-20 w-full rounded-lg" />
+            <Skeleton className="h-40 w-full rounded-lg" />
+            <Skeleton className="h-16 w-full rounded-lg" />
           </div>
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
+
+          <div className="hidden w-60 shrink-0 flex-col space-y-3 lg:flex">
+            <Skeleton className="h-5 w-20" />
+            <Skeleton className="h-16 w-full rounded-lg" />
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="h-20 w-full rounded-lg" />
+            <Skeleton className="h-5 w-16" />
+            <Skeleton className="h-12 w-full rounded-lg" />
+          </div>
         </div>
       </div>
     );

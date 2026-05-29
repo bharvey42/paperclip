@@ -8390,9 +8390,11 @@ export function heartbeatService(db: Db, options: HeartbeatServiceOptions = {}) 
     const now = new Date();
 
     const retryRun = await db.transaction(async (tx) => {
-      await tx.execute(
-        sql`select id from issues where company_id = ${run.companyId} and execution_run_id = ${run.id} for update`,
-      );
+      await tx
+        .select({ id: issues.id })
+        .from(issues)
+        .where(and(eq(issues.companyId, run.companyId), eq(issues.executionRunId, run.id)))
+        .for("update");
 
       const issue = await tx
         .select({ id: issues.id })
@@ -9764,13 +9766,17 @@ export function heartbeatService(db: Db, options: HeartbeatServiceOptions = {}) 
 
       if (retryReason === MAX_TURN_CONTINUATION_RETRY_REASON) {
         if (issueId) {
-          await tx.execute(
-            sql`select id from issues where company_id = ${run.companyId} and id = ${issueId} for update`,
-          );
+          await tx
+            .select({ id: issues.id })
+            .from(issues)
+            .where(and(eq(issues.companyId, run.companyId), eq(issues.id, issueId)))
+            .for("update");
         } else {
-          await tx.execute(
-            sql`select id from heartbeat_runs where company_id = ${run.companyId} and id = ${run.id} for update`,
-          );
+          await tx
+            .select({ id: heartbeatRuns.id })
+            .from(heartbeatRuns)
+            .where(and(eq(heartbeatRuns.companyId, run.companyId), eq(heartbeatRuns.id, run.id)))
+            .for("update");
         }
 
         const existingContinuation = await tx
@@ -15394,9 +15400,11 @@ export function heartbeatService(db: Db, options: HeartbeatServiceOptions = {}) 
       const agentNameKey = normalizeAgentNameKey(agent.name);
 
       const outcome = await db.transaction(async (tx) => {
-        await tx.execute(
-          sql`select id from issues where id = ${issueId} and company_id = ${agent.companyId} for update`,
-        );
+        await tx
+          .select({ id: issues.id })
+          .from(issues)
+          .where(and(eq(issues.id, issueId), eq(issues.companyId, agent.companyId)))
+          .for("update");
 
         const issue = await tx
           .select({
@@ -16485,6 +16493,12 @@ export function heartbeatService(db: Db, options: HeartbeatServiceOptions = {}) 
       runningProcesses.delete(run.id);
     }
 
+    try {
+      await environmentRuntime.destroyRunLeases(run.id);
+    } catch (err) {
+      logger.warn({ err, runId: run.id }, "Failed to destroy environment leases during cancel");
+    }
+
     const finishedAt = new Date();
     const cancelled = await setRunStatus(run.id, "cancelled", {
       finishedAt,
@@ -16553,6 +16567,12 @@ export function heartbeatService(db: Db, options: HeartbeatServiceOptions = {}) 
           pid: run.processPid,
           processGroupId: run.processGroupId,
         });
+      }
+
+      try {
+        await environmentRuntime.destroyRunLeases(run.id);
+      } catch (err) {
+        logger.warn({ err, runId: run.id }, "Failed to destroy environment leases during cancel");
       }
       await releaseIssueExecutionAndPromote(run);
     }

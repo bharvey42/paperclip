@@ -22,7 +22,9 @@ export function useAutosaveIndicator() {
     }
   }, []);
 
-  useEffect(() => clearTimers, [clearTimers]);
+  useEffect(() => {
+    return clearTimers;
+  }, [clearTimers]);
 
   const reset = useCallback(() => {
     saveIdRef.current += 1;

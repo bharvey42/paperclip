@@ -1,10 +1,16 @@
 export const type = "grok_local";
 export const label = "Grok Build";
 
+export const SANDBOX_INSTALL_COMMAND = "npm install -g grok";
+
 export const DEFAULT_GROK_LOCAL_MODEL = "grok-build";
 
 export const models = [
   { id: DEFAULT_GROK_LOCAL_MODEL, label: DEFAULT_GROK_LOCAL_MODEL },
+  { id: "grok-4", label: "grok-4" },
+  { id: "grok-4.1", label: "grok-4.1" },
+  { id: "grok-4.1-mini", label: "grok-4.1-mini" },
+  { id: "grok-3", label: "grok-3" },
 ];
 
 export const agentConfigurationDoc = `# grok_local agent configuration

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { ArrowLeft, RadioTower } from "lucide-react";
 import { Link } from "@/lib/router";
 import { ActiveAgentsPanel } from "../components/ActiveAgentsPanel";
+import { RequireCompany } from "../components/RequireCompany";
 import { EmptyState } from "../components/EmptyState";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
 import { useCompany } from "../context/CompanyContext";
@@ -19,16 +20,15 @@ export function DashboardLive() {
     ]);
   }, [setBreadcrumbs]);
 
-  if (!selectedCompanyId) {
-    return (
-      <EmptyState
-        icon={RadioTower}
-        message={companies.length === 0 ? "Create a company to view live runs." : "Select a company to view live runs."}
-      />
-    );
-  }
+  const fallback = (
+    <EmptyState
+      icon={RadioTower}
+      message={companies.length === 0 ? "Create a company to view live runs." : "Select a company to view live runs."}
+    />
+  );
 
   return (
+    <RequireCompany fallback={fallback}>
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -48,7 +48,7 @@ export function DashboardLive() {
       </div>
 
       <ActiveAgentsPanel
-        companyId={selectedCompanyId}
+        companyId={selectedCompanyId!}
         title="Active / recent"
         minRunCount={DASHBOARD_LIVE_RUN_LIMIT}
         fetchLimit={DASHBOARD_LIVE_RUN_LIMIT}
@@ -60,5 +60,6 @@ export function DashboardLive() {
         showMoreLink={false}
       />
     </div>
+    </RequireCompany>
   );
 }

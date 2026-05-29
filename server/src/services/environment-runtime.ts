@@ -1857,6 +1857,79 @@ export function environmentRuntimeService(
       return destroyed;
     },
 
+    // S7: destroy any still-active environment leases held by a specific heartbeat
+    // run. Used by the heartbeat service to make cancel actually stop sandbox-backed
+    // processes rather than leaving them orphaned/running after the run is marked
+    // cancelled.
+    async destroyRunLeases(
+      heartbeatRunId: string,
+    ): Promise<EnvironmentRuntimeLeaseRecord[]> {
+      const leaseRows = await db
+        .select()
+        .from(environmentLeases)
+        .where(
+          and(
+            eq(environmentLeases.heartbeatRunId, heartbeatRunId),
+            inArray(environmentLeases.status, ["active"]),
+          ),
+        );
+      if (leaseRows.length === 0) {
+        return [];
+      }
+
+      const destroyed: EnvironmentRuntimeLeaseRecord[] = [];
+      for (const leaseRow of leaseRows) {
+        const environment = await environmentsSvc.getById(leaseRow.environmentId);
+        if (!environment) continue;
+
+        const leaseSnapshot = toEnvironmentLeaseSnapshot(leaseRow);
+        const driver = getDriver(getLeaseDriverKey(leaseSnapshot, environment));
+        if (!driver) continue;
+
+        try {
+          if (driver.destroyRunLease) {
+            const lease = await driver.destroyRunLease({
+              environment,
+              lease: leaseSnapshot,
+              failureReason: "heartbeat_run_cancelled",
+            });
+            if (lease) {
+              destroyed.push({
+                environment,
+                lease,
+                leaseContext: {
+                  executionWorkspaceId: lease.executionWorkspaceId,
+                  executionWorkspaceMode:
+                    (lease.metadata?.executionWorkspaceMode as ExecutionWorkspace["mode"] | null | undefined) ?? null,
+                },
+              });
+            }
+          } else {
+            const lease = await driver.releaseRunLease({
+              environment,
+              lease: leaseSnapshot,
+              status: "released",
+            });
+            if (lease) {
+              destroyed.push({
+                environment,
+                lease,
+                leaseContext: {
+                  executionWorkspaceId: lease.executionWorkspaceId,
+                  executionWorkspaceMode:
+                    (lease.metadata?.executionWorkspaceMode as ExecutionWorkspace["mode"] | null | undefined) ?? null,
+                },
+              });
+            }
+          }
+        } catch {
+          // Individual lease destroy failures should not block others
+        }
+      }
+
+      return destroyed;
+    },
+
     async resumeRunLease(input: EnvironmentDriverLeaseInput): Promise<PluginEnvironmentLease | EnvironmentLease | null> {
       const driver = requireDriverKey(getLeaseDriverKey(input.lease, input.environment));
       if (!driver.resumeRunLease) {

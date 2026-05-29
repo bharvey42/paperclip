@@ -15,6 +15,7 @@ export interface CompanySearchParams {
   updatedWithin?: string;
   updatedAfter?: string;
   sort?: CompanySearchSort;
+  signal?: AbortSignal;
 }
 
 function appendMulti(search: URLSearchParams, key: string, values: readonly string[] | undefined) {
@@ -40,6 +41,7 @@ export const searchApi = {
     const qs = search.toString();
     return api.get<CompanySearchResponse>(
       `/companies/${companyId}/search${qs ? `?${qs}` : ""}`,
+      { signal: params.signal },
     );
   },
 };

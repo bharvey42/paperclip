@@ -63,7 +63,7 @@ export type IssueListFilters = {
   q?: string;
   limit?: number;
   offset?: number;
-  sortField?: "updated";
+  sortField?: "updated" | "created" | "priority" | "status" | "title";
   sortDir?: "asc" | "desc";
 };
 

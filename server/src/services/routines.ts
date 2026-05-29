@@ -1685,9 +1685,11 @@ export function routineService(
     });
     const run = await db.transaction(async (tx) => {
       const txDb = tx as unknown as Db;
-      await tx.execute(
-        sql`select id from ${routines} where ${routines.id} = ${input.routine.id} and ${routines.companyId} = ${input.routine.companyId} for update`,
-      );
+      await tx
+        .select({ id: routines.id })
+        .from(routines)
+        .where(and(eq(routines.id, input.routine.id), eq(routines.companyId, input.routine.companyId)))
+        .for("update");
 
       if (input.idempotencyKey) {
         const existing = await txDb
@@ -2201,7 +2203,11 @@ export function routineService(
       }
       const updatedRoutine = await db.transaction(async (tx) => {
         const txDb = tx as unknown as Db;
-        await tx.execute(sql`select id from ${routines} where ${routines.id} = ${id} for update`);
+        await tx
+          .select({ id: routines.id })
+          .from(routines)
+          .where(eq(routines.id, id))
+          .for("update");
         const locked = await txDb
           .select()
           .from(routines)
@@ -2351,7 +2357,11 @@ export function routineService(
 
       const { trigger, revision } = await db.transaction(async (tx) => {
         const txDb = tx as unknown as Db;
-        await tx.execute(sql`select id from ${routines} where ${routines.id} = ${routine.id} for update`);
+        await tx
+          .select({ id: routines.id })
+          .from(routines)
+          .where(eq(routines.id, routine.id))
+          .for("update");
         const [createdTrigger] = await txDb
           .insert(routineTriggers)
           .values({
@@ -2424,7 +2434,11 @@ export function routineService(
 
       const result = await db.transaction(async (tx) => {
         const txDb = tx as unknown as Db;
-        await tx.execute(sql`select id from ${routines} where ${routines.id} = ${existing.routineId} for update`);
+        await tx
+          .select({ id: routines.id })
+          .from(routines)
+          .where(eq(routines.id, existing.routineId))
+          .for("update");
         const [updated] = await txDb
           .update(routineTriggers)
           .set({
@@ -2461,7 +2475,11 @@ export function routineService(
       if (!existing) return { deleted: false, revision: null };
       const result = await db.transaction(async (tx) => {
         const txDb = tx as unknown as Db;
-        await tx.execute(sql`select id from ${routines} where ${routines.id} = ${existing.routineId} for update`);
+        await tx
+          .select({ id: routines.id })
+          .from(routines)
+          .where(eq(routines.id, existing.routineId))
+          .for("update");
         await txDb.delete(routineTriggers).where(eq(routineTriggers.id, id));
         const routine = await txDb
           .select()
@@ -2501,7 +2519,11 @@ export function routineService(
       await secretsSvc.rotate(existing.secretId, { value: secretValue }, actor);
       const { trigger, revision } = await db.transaction(async (tx) => {
         const txDb = tx as unknown as Db;
-        await tx.execute(sql`select id from ${routines} where ${routines.id} = ${existing.routineId} for update`);
+        await tx
+          .select({ id: routines.id })
+          .from(routines)
+          .where(eq(routines.id, existing.routineId))
+          .for("update");
         const [updated] = await txDb
           .update(routineTriggers)
           .set({
@@ -2578,7 +2600,11 @@ export function routineService(
 
       const result = await db.transaction(async (tx) => {
         const txDb = tx as unknown as Db;
-        await tx.execute(sql`select id from ${routines} where ${routines.id} = ${existingRoutine.id} for update`);
+        await tx
+          .select({ id: routines.id })
+          .from(routines)
+          .where(eq(routines.id, existingRoutine.id))
+          .for("update");
         const locked = await txDb
           .select()
           .from(routines)

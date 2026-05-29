@@ -96,6 +96,7 @@ export interface PreparedAdapterExecutionTargetRuntime {
   runtimeRootDir: string | null;
   assetDirs: Record<string, string>;
   restoreWorkspace(onProgress?: RuntimeProgressSink): Promise<void>;
+  removeRemotePath(path: string): Promise<void>;
 }
 
 export interface AdapterExecutionTargetProcessOptions {
@@ -1105,6 +1106,7 @@ export async function prepareAdapterExecutionTargetRuntime(input: {
       runtimeRootDir: null,
       assetDirs: {},
       restoreWorkspace: async () => {},
+      removeRemotePath: async (_path: string) => {},
     };
   }
 
@@ -1124,11 +1126,13 @@ export async function prepareAdapterExecutionTargetRuntime(input: {
       runtimeRootDir: prepared.runtimeRootDir,
       assetDirs: prepared.assetDirs,
       restoreWorkspace: prepared.restoreWorkspace,
+      removeRemotePath: async (_path: string) => {},
     };
   }
 
+  const runner = requireSandboxRunner(target);
   const prepared = await prepareCommandManagedRuntime({
-    runner: requireSandboxRunner(target),
+    runner,
     spec: {
       providerKey: target.providerKey,
       shellCommand: target.shellCommand,
@@ -1156,6 +1160,14 @@ export async function prepareAdapterExecutionTargetRuntime(input: {
     runtimeRootDir: prepared.runtimeRootDir,
     assetDirs: prepared.assetDirs,
     restoreWorkspace: prepared.restoreWorkspace,
+    removeRemotePath: async (remotePath: string) => {
+      await runner.execute({
+        command: "rm",
+        args: ["-rf", remotePath],
+        cwd: prepared.workspaceRemoteDir ?? target.remoteCwd ?? undefined,
+        timeoutMs: 10_000,
+      }).catch(() => undefined);
+    },
   };
 }
 

@@ -1,13 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { accessApi } from "../api/access";
-import { ApiError } from "../api/client";
-import { inboxDismissalsApi } from "../api/inboxDismissals";
-import { approvalsApi } from "../api/approvals";
 import { authApi } from "../api/auth";
-import { dashboardApi } from "../api/dashboard";
-import { heartbeatsApi } from "../api/heartbeats";
-import { issuesApi } from "../api/issues";
+import { inboxDismissalsApi } from "../api/inboxDismissals";
+import { inboxStatusApi } from "../api/inboxStatus";
 import { queryKeys } from "../lib/queryKeys";
 import { usePublishSharedQueryData, useSharedPollingQuery } from "./useSharedPolling";
 import {
@@ -21,13 +16,14 @@ import {
   READ_ITEMS_KEY,
 } from "../lib/inbox";
 
-const INBOX_ISSUE_STATUSES = "backlog,todo,in_progress,in_review,blocked,done";
-const INBOX_BADGE_ISSUE_LIMIT = 500;
-const INBOX_BADGE_HEARTBEAT_RUN_LIMIT = 200;
 const INBOX_BADGE_HOT_PATH_STALE_MS = 30_000;
 
-export function useDismissedInboxAlerts() {
+export function useDismissedInboxAlerts(companyId: string | null | undefined) {
   const [dismissed, setDismissed] = useState<Set<string>>(loadDismissedInboxAlerts);
+
+  useEffect(() => {
+    setDismissed(loadDismissedInboxAlerts());
+  }, [companyId]);
 
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
@@ -140,8 +136,12 @@ export function useInboxDismissals(companyId: string | null | undefined) {
   };
 }
 
-export function useReadInboxItems() {
+export function useReadInboxItems(companyId: string | null | undefined) {
   const [readItems, setReadItems] = useState<Set<string>>(loadReadInboxItems);
+
+  useEffect(() => {
+    setReadItems(loadReadInboxItems());
+  }, [companyId]);
 
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
@@ -174,81 +174,42 @@ export function useReadInboxItems() {
 }
 
 export function useInboxBadge(companyId: string | null | undefined) {
-  const { dismissed: dismissedAlerts } = useDismissedInboxAlerts();
+  const { dismissed: dismissedAlerts } = useDismissedInboxAlerts(companyId);
   const { dismissedAtByKey } = useInboxDismissals(companyId);
   const { data: session } = useQuery({
     queryKey: queryKeys.auth.session,
     queryFn: () => authApi.getSession(),
   });
 
-  const { data: approvals = [] } = useQuery({
-    queryKey: queryKeys.approvals.list(companyId!),
-    queryFn: () => approvalsApi.list(companyId!),
-    enabled: !!companyId,
-  });
-
-  const { data: joinRequests = [] } = useQuery({
-    queryKey: queryKeys.access.joinRequests(companyId!),
-    queryFn: async () => {
-      try {
-        return await accessApi.listJoinRequests(companyId!, "pending_approval");
-      } catch (err) {
-        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-          return [];
-        }
-        throw err;
-      }
-    },
-    enabled: !!companyId,
-    retry: false,
-  });
-
-  const dashboardQueryKey = queryKeys.dashboard(companyId!);
-  const sharedDashboard = useSharedPollingQuery({
+  // U6/U7: consolidated into a single /inbox-status request (previously five
+  // separate queries: approvals, join requests, dashboard summary, "my issues",
+  // and failed heartbeat runs). Still routed through the cross-tab shared
+  // polling coordinator so only the leader tab actually polls.
+  const inboxStatusQueryKey = [...queryKeys.inboxStatus(companyId!)];
+  const sharedInboxStatus = useSharedPollingQuery({
     companyId,
-    resourceKey: "dashboard",
-    queryKey: dashboardQueryKey,
+    resourceKey: "inbox-status",
+    queryKey: inboxStatusQueryKey,
     enabled: !!companyId,
   });
-  const { data: dashboard, dataUpdatedAt: dashboardUpdatedAt } = useQuery({
-    queryKey: dashboardQueryKey,
-    queryFn: () => dashboardApi.summary(companyId!),
-    enabled: !!companyId,
-  });
-  usePublishSharedQueryData(sharedDashboard, dashboard, dashboardUpdatedAt);
-
-  const mineIssuesQueryKey = queryKeys.issues.listMineByMe(companyId!);
-  const sharedMineIssues = useSharedPollingQuery({
-    companyId,
-    resourceKey: "inbox-badge:mine-issues",
-    queryKey: mineIssuesQueryKey,
-    enabled: !!companyId,
-  });
-  const { data: mineIssuesRaw = [], dataUpdatedAt: mineIssuesUpdatedAt } = useQuery({
-    queryKey: mineIssuesQueryKey,
-    queryFn: () =>
-      issuesApi.list(companyId!, {
-        touchedByUserId: "me",
-        inboxArchivedByUserId: "me",
-        status: INBOX_ISSUE_STATUSES,
-        limit: INBOX_BADGE_ISSUE_LIMIT,
-      }),
+  const { data: inboxStatus, dataUpdatedAt: inboxStatusUpdatedAt } = useQuery({
+    queryKey: inboxStatusQueryKey,
+    queryFn: () => inboxStatusApi.get(companyId!),
     enabled: !!companyId,
     refetchOnWindowFocus: false,
     staleTime: INBOX_BADGE_HOT_PATH_STALE_MS,
   });
-  usePublishSharedQueryData(sharedMineIssues, mineIssuesRaw, mineIssuesUpdatedAt);
+  usePublishSharedQueryData(sharedInboxStatus, inboxStatus, inboxStatusUpdatedAt);
 
-  const mineIssues = useMemo(() => getRecentTouchedIssues(mineIssuesRaw), [mineIssuesRaw]);
+  const approvals = inboxStatus?.pendingApprovals ?? [];
+  const joinRequests = (inboxStatus?.joinRequests ?? []) as any;
+  const dashboard = inboxStatus?.summary;
+  const heartbeatRuns = inboxStatus?.failedRuns ?? [];
+  const mineIssues = useMemo(
+    () => getRecentTouchedIssues(inboxStatus?.myIssues ?? []),
+    [inboxStatus?.myIssues],
+  );
   const currentUserId = session?.user.id ?? session?.session.userId ?? null;
-
-  const { data: heartbeatRuns = [] } = useQuery({
-    queryKey: [...queryKeys.heartbeats(companyId!), "limit", INBOX_BADGE_HEARTBEAT_RUN_LIMIT],
-    queryFn: () => heartbeatsApi.list(companyId!, undefined, INBOX_BADGE_HEARTBEAT_RUN_LIMIT, { summary: true }),
-    enabled: !!companyId,
-    refetchOnWindowFocus: false,
-    staleTime: INBOX_BADGE_HOT_PATH_STALE_MS,
-  });
 
   return useMemo(
     () =>

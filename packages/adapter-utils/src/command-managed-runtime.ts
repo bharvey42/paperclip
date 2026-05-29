@@ -7,6 +7,7 @@ import {
   type SandboxRemoteExecutionSpec,
 } from "./sandbox-managed-runtime.js";
 import { preferredShellForSandbox, shellCommandArgs } from "./sandbox-shell.js";
+import { shellQuote } from "./shell-quote.js";
 import type { RunProcessResult } from "./server-utils.js";
 import type { RuntimeProgressSink, RuntimeStatusSink } from "./runtime-progress.js";
 
@@ -39,10 +40,6 @@ export interface CommandManagedRuntimeSpec {
 }
 
 export type CommandManagedRuntimeAsset = SandboxManagedRuntimeAsset;
-
-function shellQuote(value: string) {
-  return `'${value.replace(/'/g, `'"'"'`)}'`;
-}
 
 function mergeRuntimeExcludes(entries: string[] | undefined): string[] {
   return [...new Set([".paperclip-runtime", ...(entries ?? [])])];

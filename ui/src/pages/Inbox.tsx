@@ -167,6 +167,7 @@ import {
   type InboxWorkItemGroupBy,
 } from "../lib/inbox";
 import { useDismissedInboxAlerts, useInboxDismissals, useReadInboxItems } from "../hooks/useInboxBadge";
+import { useOptionalToastActions } from "../context/ToastContext";
 
 const INBOX_HEARTBEAT_RUN_LIMIT = 200;
 const INBOX_ISSUE_LIST_LIMIT = 500;
@@ -717,9 +718,12 @@ export function Inbox() {
   const [blockedGroupBy, setBlockedGroupBy] = useState<BlockedInboxGroupBy>("none");
   const [blockedSortBy, setBlockedSortBy] = useState<BlockedInboxSort>("most_recent");
   const [visibleIssueColumns, setVisibleIssueColumns] = useState<InboxIssueColumn[]>(loadInboxIssueColumns);
-  const { dismissed: dismissedAlerts, dismiss: dismissAlert } = useDismissedInboxAlerts();
+  const { dismissed: dismissedAlerts, dismiss: dismissAlert } = useDismissedInboxAlerts(selectedCompanyId);
+  const toastActions = useOptionalToastActions();
+  const pushToast = toastActions?.pushToast ?? (() => null);
+  const dismissToast = toastActions?.dismissToast ?? (() => {});
   const { dismissedAtByKey, dismiss: dismissInboxItem } = useInboxDismissals(selectedCompanyId);
-  const { readItems, markRead: markItemRead, markUnread: markItemUnread } = useReadInboxItems();
+  const { readItems, markRead: markItemRead, markUnread: markItemUnread } = useReadInboxItems(selectedCompanyId);
   const { allCategoryFilter, allApprovalFilter, issueFilters } = filterPreferences;
 
   const pathSegment = location.pathname.split("/").pop() ?? "mine";
@@ -776,6 +780,14 @@ export function Inbox() {
   useEffect(() => {
     setBreadcrumbs([{ label: "Inbox" }]);
   }, [setBreadcrumbs]);
+
+  useEffect(() => {
+    const savedScrollY = sessionStorage.getItem("inboxScrollY");
+    if (savedScrollY) {
+      requestAnimationFrame(() => window.scrollTo(0, Number(savedScrollY)));
+      sessionStorage.removeItem("inboxScrollY");
+    }
+  }, []);
 
   useEffect(() => {
     saveLastInboxTab(tab);
@@ -1608,6 +1620,7 @@ export function Inbox() {
   const [showMarkAllReadConfirm, setShowMarkAllReadConfirm] = useState(false);
   const [archivingIssueIds, setArchivingIssueIds] = useState<Set<string>>(new Set());
   const [undoableArchiveIssueIds, setUndoableArchiveIssueIds] = useState<string[]>([]);
+  const pendingNonIssueTimeoutsRef = useRef<Map<string, number>>(new Map());
   const [unarchivingIssueIds, setUnarchivingIssueIds] = useState<Set<string>>(new Set());
   const [fadingNonIssueItems, setFadingNonIssueItems] = useState<Set<string>>(new Set());
   const [archivingNonIssueIds, setArchivingNonIssueIds] = useState<Set<string>>(new Set());
@@ -1647,6 +1660,31 @@ export function Inbox() {
     invalidateInboxIssueQueries(queryClient, selectedCompanyId);
   };
 
+  const unarchiveIssueMutation = useMutation({
+    mutationFn: (id: string) => issuesApi.unarchiveFromInbox(id),
+    onMutate: (id) => {
+      setActionError(null);
+      setUnarchivingIssueIds((prev) => new Set(prev).add(id));
+    },
+    onError: (err) => {
+      setActionError(err instanceof Error ? err.message : "Failed to undo inbox archive");
+    },
+    onSuccess: (_data, id) => {
+      setUndoableArchiveIssueIds((prev) => {
+        const next = prev.filter((issueId) => issueId !== id);
+        return next;
+      });
+    },
+    onSettled: (_data, _error, id) => {
+      setUnarchivingIssueIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      invalidateInboxIssueQueries();
+    },
+  });
+
   const archiveIssueMutation = useMutation({
     mutationFn: (id: string) => issuesApi.archiveFromInbox(id),
     onMutate: async (id) => {
@@ -1684,31 +1722,17 @@ export function Inbox() {
     },
     onSuccess: (_data, id) => {
       setUndoableArchiveIssueIds((prev) => [...prev.filter((issueId) => issueId !== id), id]);
-    },
-  });
-
-  const unarchiveIssueMutation = useMutation({
-    mutationFn: (id: string) => issuesApi.unarchiveFromInbox(id),
-    onMutate: (id) => {
-      setActionError(null);
-      setUnarchivingIssueIds((prev) => new Set(prev).add(id));
-    },
-    onError: (err) => {
-      setActionError(err instanceof Error ? err.message : "Failed to undo inbox archive");
-    },
-    onSuccess: (_data, id) => {
-      setUndoableArchiveIssueIds((prev) => {
-        const next = prev.filter((issueId) => issueId !== id);
-        return next;
+      pushToast({
+        title: "Issue archived",
+        tone: "success",
+        ttlMs: 4000,
+        action: {
+          label: "Undo",
+          onClick: () => {
+            unarchiveIssueMutation.mutate(id);
+          },
+        },
       });
-    },
-    onSettled: (_data, _error, id) => {
-      setUnarchivingIssueIds((prev) => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
-      });
-      invalidateInboxIssueQueryCaches();
     },
   });
 
@@ -1777,7 +1801,33 @@ export function Inbox() {
 
   const handleArchiveNonIssue = useCallback((key: string) => {
     setArchivingNonIssueIds((prev) => new Set(prev).add(key));
-    setTimeout(() => {
+
+    const title = key.startsWith("alert:") ? "Alert dismissed" : "Item removed";
+    const toastId = pushToast({
+      title,
+      tone: "info",
+      ttlMs: 4500,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          const timeout = pendingNonIssueTimeoutsRef.current.get(key);
+          if (timeout) {
+            window.clearTimeout(timeout);
+            pendingNonIssueTimeoutsRef.current.delete(key);
+          }
+          setArchivingNonIssueIds((prev) => {
+            const next = new Set(prev);
+            next.delete(key);
+            return next;
+          });
+          if (toastId) dismissToast(toastId);
+        },
+      },
+    });
+
+    const timeout = window.setTimeout(() => {
+      pendingNonIssueTimeoutsRef.current.delete(key);
+      if (toastId) dismissToast(toastId);
       if (key.startsWith("alert:")) {
         dismissAlert(key);
       } else {
@@ -1788,8 +1838,10 @@ export function Inbox() {
         next.delete(key);
         return next;
       });
-    }, 200);
-  }, [dismissAlert, dismissInboxItem]);
+    }, 3000);
+
+    pendingNonIssueTimeoutsRef.current.set(key, timeout);
+  }, [pushToast, dismissToast, dismissAlert, dismissInboxItem]);
 
   const nonIssueUnreadState = (key: string): NonIssueUnreadState => {
     if (!canArchiveFromTab) return null;
@@ -1831,7 +1883,21 @@ export function Inbox() {
   useEffect(() => {
     setUndoableArchiveIssueIds([]);
     setUnarchivingIssueIds(new Set());
+    for (const timeout of pendingNonIssueTimeoutsRef.current.values()) {
+      window.clearTimeout(timeout);
+    }
+    pendingNonIssueTimeoutsRef.current.clear();
+    setArchivingNonIssueIds(new Set());
   }, [selectedCompanyId]);
+
+  useEffect(() => {
+    return () => {
+      for (const timeout of pendingNonIssueTimeoutsRef.current.values()) {
+        window.clearTimeout(timeout);
+      }
+      pendingNonIssueTimeoutsRef.current.clear();
+    };
+  }, []);
 
   // Use refs for keyboard handler to avoid stale closures
   const kbStateRef = useRef({
@@ -2051,6 +2117,7 @@ export function Inbox() {
             const detailState = armIssueDetailInboxQuickArchive(withIssueDetailHeaderSeed(issueLinkState, issue));
             rememberIssueDetailLocationState(pathId, detailState);
             void prefetchIssueDetail(queryClient, pathId, { issue });
+            sessionStorage.setItem("inboxScrollY", String(window.scrollY));
             act.navigate(createIssueDetailPath(pathId), { state: detailState });
           } else if (item) {
             if (item.kind === "issue") {
@@ -2060,6 +2127,7 @@ export function Inbox() {
               );
               rememberIssueDetailLocationState(pathId, detailState);
               void prefetchIssueDetail(queryClient, pathId, { issue: item.issue });
+              sessionStorage.setItem("inboxScrollY", String(window.scrollY));
               act.navigate(createIssueDetailPath(pathId), { state: detailState });
             } else if (item.kind === "approval") {
               act.navigate(`/approvals/${item.approval.id}`);
@@ -2239,6 +2307,7 @@ export function Inbox() {
                     type="button"
                     variant="outline"
                     size="icon"
+                    aria-label="Group issues"
                     className={cn("h-8 w-8 shrink-0", blockedGroupBy !== "none" && "bg-accent")}
                     title="Group"
                   >
@@ -2278,6 +2347,7 @@ export function Inbox() {
                     type="button"
                     variant="outline"
                     size="icon"
+                    aria-label="Sort issues"
                     className="h-8 w-8 shrink-0"
                     title="Sort"
                   >
@@ -2310,6 +2380,7 @@ export function Inbox() {
                 type="button"
                 variant="outline"
                 size="icon"
+                aria-label="Toggle issue nesting"
                 className={cn("hidden h-8 w-8 shrink-0 sm:inline-flex", nestingEnabled && "bg-accent")}
                 onClick={toggleNesting}
                 title={nestingEnabled ? "Disable parent-child nesting" : "Enable parent-child nesting"}
@@ -2337,6 +2408,7 @@ export function Inbox() {
                     type="button"
                     variant="outline"
                     size="icon"
+                    aria-label="Group issues"
                     className={cn("h-8 w-8 shrink-0", groupBy !== "none" && "bg-accent")}
                     title="Group"
                   >
@@ -2506,6 +2578,7 @@ export function Inbox() {
           <div>
             <div ref={listRef} className="overflow-hidden">
               {(() => {
+                const saveInboxScroll = () => sessionStorage.setItem("inboxScrollY", String(window.scrollY));
                 const renderInboxIssue = ({
                   issue,
                   depth,
@@ -2566,6 +2639,7 @@ export function Inbox() {
                           ? "pointer-events-none -translate-x-4 scale-(--s-0_98) opacity-0 transition-all duration-200 ease-out"
                           : "transition-all duration-200 ease-out"
                       }
+                      onPreNavigate={saveInboxScroll}
                       desktopMetaLeading={
                         <>
                           {nestingEnabled ? (

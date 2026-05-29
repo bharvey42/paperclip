@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { ActivityEvent, Agent } from "@paperclipai/shared";
 import { activityApi } from "../api/activity";
 import { accessApi } from "../api/access";
@@ -8,9 +8,11 @@ import { buildCompanyUserProfileMap } from "../lib/company-members";
 import { useCompany } from "../context/CompanyContext";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
 import { queryKeys } from "../lib/queryKeys";
+import { RequireCompany } from "../components/RequireCompany";
 import { EmptyState } from "../components/EmptyState";
 import { ActivityRow } from "../components/ActivityRow";
 import { PageSkeleton } from "../components/PageSkeleton";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -18,10 +20,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { History } from "lucide-react";
+import { History, Loader2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 
-const ACTIVITY_PAGE_LIMIT = 200;
+const ACTIVITY_PAGE_SIZE = 200;
 
 function detailString(event: ActivityEvent, ...keys: string[]) {
   const details = event.details;
@@ -44,6 +46,19 @@ function activityEntityTitle(event: ActivityEvent) {
   return null;
 }
 
+function mergeActivityPagesStable(pages: ActivityEvent[][]): ActivityEvent[] {
+  const seenIds = new Set<string>();
+  const merged: ActivityEvent[] = [];
+  for (const page of pages) {
+    for (const event of page) {
+      if (seenIds.has(event.id)) continue;
+      seenIds.add(event.id);
+      merged.push(event);
+    }
+  }
+  return merged;
+}
+
 export function Activity() {
   const { selectedCompanyId } = useCompany();
   const { setBreadcrumbs } = useBreadcrumbs();
@@ -53,11 +68,31 @@ export function Activity() {
     setBreadcrumbs([{ label: "Activity" }]);
   }, [setBreadcrumbs]);
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: [...queryKeys.activity(selectedCompanyId!), { limit: ACTIVITY_PAGE_LIMIT }],
-    queryFn: () => activityApi.list(selectedCompanyId!, { limit: ACTIVITY_PAGE_LIMIT }),
+  const {
+    data: activityPages,
+    isLoading,
+    isFetchingNextPage,
+    error,
+    hasNextPage,
+    fetchNextPage,
+  } = useInfiniteQuery({
+    queryKey: [...queryKeys.activity(selectedCompanyId!), ACTIVITY_PAGE_SIZE],
+    queryFn: ({ pageParam }) =>
+      activityApi.list(selectedCompanyId!, {
+        limit: ACTIVITY_PAGE_SIZE,
+        offset: pageParam,
+      }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, _allPages, lastPageParam) =>
+      lastPage.length >= ACTIVITY_PAGE_SIZE ? lastPageParam + ACTIVITY_PAGE_SIZE : undefined,
     enabled: !!selectedCompanyId,
+    placeholderData: (previousData) => previousData,
   });
+
+  const activityEvents = useMemo(
+    () => mergeActivityPagesStable(activityPages?.pages ?? []),
+    [activityPages],
+  );
 
   const { data: agents } = useQuery({
     queryKey: queryKeys.agents.list(selectedCompanyId!),
@@ -85,40 +120,37 @@ export function Activity() {
   const entityNameMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const a of agents ?? []) map.set(`agent:${a.id}`, a.name);
-    for (const event of data ?? []) {
+    for (const event of activityEvents) {
       const name = activityEntityName(event);
       if (name) map.set(`${event.entityType}:${event.entityId}`, name);
     }
     return map;
-  }, [data, agents]);
+  }, [activityEvents, agents]);
 
   const entityTitleMap = useMemo(() => {
     const map = new Map<string, string>();
-    for (const event of data ?? []) {
+    for (const event of activityEvents) {
       const title = activityEntityTitle(event);
       if (title) map.set(`${event.entityType}:${event.entityId}`, title);
     }
     return map;
-  }, [data]);
-
-  if (!selectedCompanyId) {
-    return <EmptyState icon={History} message="Select a company to view activity." />;
-  }
+  }, [activityEvents]);
 
   if (isLoading) {
     return <PageSkeleton variant="list" />;
   }
 
   const filtered =
-    data && filter !== "all"
-      ? data.filter((e) => e.entityType === filter)
-      : data;
+    activityEvents && filter !== "all"
+      ? activityEvents.filter((e) => e.entityType === filter)
+      : activityEvents;
 
-  const entityTypes = data
-    ? [...new Set(data.map((e) => e.entityType))].sort()
+  const entityTypes = activityEvents
+    ? [...new Set(activityEvents.map((e) => e.entityType))].sort()
     : [];
 
   return (
+    <RequireCompany icon={History} message="Select a company to view activity.">
     <div className="space-y-4">
       <div className="flex items-center justify-end">
         <Select value={filter} onValueChange={setFilter}>
@@ -136,7 +168,7 @@ export function Activity() {
         </Select>
       </div>
 
-      {error && <p className="text-sm text-destructive">{error.message}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error.message}</p>}
 
       {filtered && filtered.length === 0 && (
         <EmptyState icon={History} message="No activity yet." />
@@ -156,6 +188,27 @@ export function Activity() {
           ))}
         </Card>
       )}
+
+      {hasNextPage && (
+        <div className="flex justify-center py-4">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => fetchNextPage()}
+            disabled={isFetchingNextPage}
+          >
+            {isFetchingNextPage ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Loading...
+              </>
+            ) : (
+              "Load more"
+            )}
+          </Button>
+        </div>
+      )}
     </div>
+    </RequireCompany>
   );
 }

@@ -153,6 +153,13 @@ export function CompanySettings() {
     ]);
   }, [setBreadcrumbs, selectedCompany?.name]);
 
+  useEffect(() => {
+    if (!generalDirty) return;
+    const handler = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [generalDirty]);
+
   if (!selectedCompany) {
     return (
       <div className="text-sm text-muted-foreground">

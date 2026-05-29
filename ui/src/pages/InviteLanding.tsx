@@ -240,6 +240,7 @@ export function InviteLandingPage() {
     queryKey: queryKeys.auth.session,
     queryFn: () => authApi.getSession(),
     retry: false,
+    staleTime: 5 * 60 * 1000,
   });
   const inviteQuery = useQuery({
     queryKey: queryKeys.access.invite(token),
@@ -361,18 +362,20 @@ export function InviteLandingPage() {
   const authMutation = useMutation({
     mutationFn: async () => {
       if (authMode === "sign_in") {
-        await authApi.signInEmail({ email: email.trim(), password });
-        return;
+        return authApi.signInEmail({ email: email.trim(), password });
       }
-      await authApi.signUpEmail({
+      return authApi.signUpEmail({
         name: name.trim(),
         email: email.trim(),
         password,
       });
     },
-    onSuccess: async () => {
+    onSuccess: async (session) => {
       setAuthFeedback(null);
       rememberPendingInviteToken(token);
+      if (session) {
+        queryClient.setQueryData(queryKeys.auth.session, session);
+      }
       await queryClient.invalidateQueries({ queryKey: queryKeys.auth.session });
       await queryClient.invalidateQueries({ queryKey: queryKeys.health });
       await queryClient.invalidateQueries({ queryKey: queryKeys.access.currentBoardAccess });

@@ -20,7 +20,7 @@ export const activityLog = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
-    companyCreatedIdx: index("activity_log_company_created_idx").on(table.companyId, table.createdAt),
+    companyCreatedIdx: index("activity_log_company_created_idx").on(table.companyId, table.createdAt.desc()),
     companyAgentCreatedIdx: index("activity_log_company_agent_created_idx").on(
       table.companyId,
       table.agentId,

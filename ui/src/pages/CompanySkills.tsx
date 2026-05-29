@@ -28,6 +28,7 @@ import { useCompany } from "../context/CompanyContext";
 import { useBreadcrumbs, type Breadcrumb } from "../context/BreadcrumbContext";
 import { useToastActions } from "../context/ToastContext";
 import { queryKeys } from "../lib/queryKeys";
+import { RequireCompany } from "../components/RequireCompany";
 import { EmptyState } from "../components/EmptyState";
 import { MarkdownBody } from "../components/MarkdownBody";
 import { MarkdownEditor } from "../components/MarkdownEditor";
@@ -380,6 +381,7 @@ function SourceFilterMenu({
         <Button
           variant="ghost"
           size="icon-sm"
+          aria-label="Filter by source"
           className={cn("relative shrink-0", activeFilterCount > 0 && "text-blue-600 dark:text-blue-400")}
           title={activeFilterCount > 0 ? `Filters: ${activeFilterCount}` : "Filter"}
         >
@@ -426,6 +428,7 @@ function CatalogFilterMenu({
         <Button
           variant="ghost"
           size="icon-sm"
+          aria-label="Filter catalog"
           className={cn("relative shrink-0", activeFilterCount > 0 && "text-blue-600 dark:text-blue-400")}
           title={activeFilterCount > 0 ? `Filters: ${activeFilterCount}` : "Filter"}
         >
@@ -1239,6 +1242,7 @@ export function DiscoveryGrid({
           <Button
             variant="ghost"
             size="icon-sm"
+            aria-label="Scan workspaces for skills"
             onClick={onScan}
             disabled={scanPending}
             title="Scan project workspaces for skills"
@@ -4982,10 +4986,6 @@ export function CompanySkills() {
     [skillFolderResult, activeDetail?.folderId],
   );
 
-  if (!selectedCompanyId) {
-    return <EmptyState icon={Boxes} message="Select a company to manage skills." />;
-  }
-
   function handleAddSkillSource() {
     const trimmedSource = source.trim();
     if (trimmedSource.length === 0) {
@@ -5026,6 +5026,7 @@ export function CompanySkills() {
     ? "Review the fork metadata and create an editable company copy."
     : "Create an editable company skill in the Paperclip workspace.";
   return (
+    <RequireCompany icon={Boxes} message="Select a company to manage skills.">
     <>
       {policyDenial.denial ? (
         <div className="px-4 pt-4">
@@ -5498,5 +5499,6 @@ export function CompanySkills() {
         </div>
       )}
     </>
+    </RequireCompany>
   );
 }

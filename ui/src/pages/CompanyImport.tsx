@@ -20,6 +20,7 @@ import { MarkdownBody } from "../components/MarkdownBody";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "../components/EmptyState";
 import { AgentConfigForm } from "../components/AgentConfigForm";
+import { RequireCompany } from "../components/RequireCompany";
 import { cn } from "../lib/utils";
 import {
   ArrowRight,
@@ -1086,11 +1087,8 @@ export function CompanyImport() {
     : null;
   const selectedAction = selectedFile ? (actionMap.get(selectedFile) ?? null) : null;
 
-  if (!selectedCompanyId) {
-    return <EmptyState icon={Download} message="Select a company to import into." />;
-  }
-
   return (
+    <RequireCompany icon={Download} message="Select a company to import into.">
     <div>
       {/* Source form section */}
       <div className="border-b border-border px-5 py-5 space-y-4">
@@ -1353,5 +1351,6 @@ export function CompanyImport() {
         </>
       )}
     </div>
+    </RequireCompany>
   );
 }

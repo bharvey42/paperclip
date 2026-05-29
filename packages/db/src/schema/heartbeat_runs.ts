@@ -62,7 +62,7 @@ export const heartbeatRuns = pgTable(
     companyAgentStartedIdx: index("heartbeat_runs_company_agent_started_idx").on(
       table.companyId,
       table.agentId,
-      table.startedAt,
+      table.startedAt.desc(),
     ),
     companyResponsibleUserIdx: index("heartbeat_runs_company_responsible_user_idx").on(
       table.companyId,
@@ -88,5 +88,6 @@ export const heartbeatRuns = pgTable(
       table.companyId,
       table.createdAt.desc(),
     ),
+    externalRunIdx: index("heartbeat_runs_external_run_idx").on(table.externalRunId),
   }),
 );

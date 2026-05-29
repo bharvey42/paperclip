@@ -87,8 +87,7 @@ function scoreProjectMatch(name: string, description: string, q: string): number
   return null;
 }
 
-export function CommandPalette() {
-  const [open, setOpen] = useState(false);
+export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
@@ -103,18 +102,6 @@ export function CommandPalette() {
     retry: false,
   });
   const fileViewerEnabled = experimentalSettings?.enableExperimentalFileViewer === true;
-
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        setOpen(true);
-        if (isMobile) setSidebarOpen(false);
-      }
-    }
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isMobile, setSidebarOpen]);
 
   useEffect(() => {
     if (!open) setQuery("");
@@ -171,7 +158,7 @@ export function CommandPalette() {
   });
 
   function go(path: string) {
-    setOpen(false);
+    onOpenChange(false);
     navigate(path);
   }
 
@@ -218,7 +205,7 @@ export function CommandPalette() {
 
   return (
     <CommandDialog open={open} onOpenChange={(v) => {
-        setOpen(v);
+        onOpenChange(v);
         if (v && isMobile) setSidebarOpen(false);
       }}>
       <CommandInput
@@ -315,7 +302,7 @@ export function CommandPalette() {
         <CommandGroup heading="Actions">
           <CommandItem
             onSelect={() => {
-              setOpen(false);
+              onOpenChange(false);
               openNewIssue();
             }}
           >
@@ -337,7 +324,7 @@ export function CommandPalette() {
           )}
           <CommandItem
             onSelect={() => {
-              setOpen(false);
+              onOpenChange(false);
               openNewAgent();
             }}
           >

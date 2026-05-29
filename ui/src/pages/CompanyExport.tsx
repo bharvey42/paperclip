@@ -21,6 +21,7 @@ import { EmptyState } from "../components/EmptyState";
 import { PageSkeleton } from "../components/PageSkeleton";
 import { MarkdownBody } from "../components/MarkdownBody";
 import { toCompanyRelativePath } from "@/lib/company-routes";
+import { RequireCompany } from "../components/RequireCompany";
 import { cn } from "../lib/utils";
 import { queryKeys } from "../lib/queryKeys";
 import { createZipArchive } from "../lib/zip";
@@ -912,10 +913,6 @@ export function CompanyExport() {
     downloadMutation.mutate();
   }
 
-  if (!selectedCompanyId) {
-    return <EmptyState icon={Package} message="Select a company to export." />;
-  }
-
   if (exportPreviewMutation.isPending && !exportData) {
     return <PageSkeleton variant="detail" />;
   }
@@ -931,6 +928,7 @@ export function CompanyExport() {
     : null;
 
   return (
+    <RequireCompany icon={Package} message="Select a company to export.">
     <div>
       {/* Sticky top action bar */}
       <div className="sticky top-0 z-10 border-b border-border bg-background px-5 py-3">
@@ -1018,5 +1016,6 @@ export function CompanyExport() {
         </div>
       </div>
     </div>
+    </RequireCompany>
   );
 }

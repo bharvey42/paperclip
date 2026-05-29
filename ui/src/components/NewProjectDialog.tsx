@@ -294,6 +294,7 @@ export function NewProjectDialog() {
               </Tooltip>
             </div>
             <input
+              type="url"
               className="w-full rounded border border-border bg-transparent px-2 py-1 text-xs outline-none"
               value={workspaceRepoUrl}
               onChange={(e) => { setWorkspaceRepoUrl(e.target.value); setWorkspaceError(null); }}

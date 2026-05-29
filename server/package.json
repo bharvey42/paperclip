@@ -35,10 +35,10 @@
     "dev": "tsx src/index.ts",
     "dev:watch": "cross-env PAPERCLIP_MIGRATION_PROMPT=never PAPERCLIP_MIGRATION_AUTO_APPLY=true tsx ./scripts/dev-watch.ts",
     "prepare:ui-dist": "bash ../scripts/prepare-server-ui-dist.sh",
-    "build": "tsc && mkdir -p dist/onboarding-assets dist/built-ins && cp -R src/onboarding-assets/. dist/onboarding-assets/ && cp -R src/built-ins/. dist/built-ins/",
+    "build": "tsc && node -e \"require('fs').mkdirSync('dist/onboarding-assets',{recursive:true})\" && node -e \"require('fs').mkdirSync('dist/built-ins',{recursive:true})\" && node -e \"require('fs').cpSync('src/onboarding-assets','dist/onboarding-assets',{recursive:true})\" && node -e \"require('fs').cpSync('src/built-ins','dist/built-ins',{recursive:true})\"",
     "prepack": "pnpm run prepare:ui-dist",
-    "postpack": "rm -rf ui-dist",
-    "clean": "rm -rf dist",
+    "postpack": "node -e \"require('fs').rmSync('ui-dist',{recursive:true,force:true})\"",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
     "start": "node dist/index.js",
     "typecheck": "pnpm --filter @paperclipai/plugin-sdk ensure-build-deps && tsc --noEmit"
   },

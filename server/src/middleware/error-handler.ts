@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "crypto";
 import type { Request, Response, NextFunction } from "express";
 import type { Db } from "@paperclipai/db";
 import { ZodError } from "zod";
@@ -129,7 +130,19 @@ export function errorHandler(
 }
 
 function shouldExposeTrustedCloudTenantImportError(req: Request) {
-  return req.actor?.source === "cloud_tenant"
+  if (!(req.actor?.source === "cloud_tenant"
     && req.method === "POST"
-    && req.originalUrl.split("?")[0] === COMPANY_IMPORT_API_PATH;
+    && req.originalUrl.split("?")[0] === COMPANY_IMPORT_API_PATH)) {
+    return false;
+  }
+
+  const expectedToken = process.env.PAPERCLIP_CLOUD_TENANT_SERVER_TOKEN?.trim();
+  if (!expectedToken) return false;
+
+  const token = req.header("x-paperclip-cloud-tenant-token")?.trim();
+  if (!token) return false;
+
+  const left = Buffer.from(token);
+  const right = Buffer.from(expectedToken);
+  return left.length === right.length && timingSafeEqual(left, right);
 }

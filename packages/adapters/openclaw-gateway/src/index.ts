@@ -1,7 +1,13 @@
 export const type = "openclaw_gateway";
 export const label = "OpenClaw Gateway";
 
-export const models: { id: string; label: string }[] = [];
+export const models: { id: string; label: string }[] = [
+  { id: "gpt-4o", label: "gpt-4o" },
+  { id: "gpt-4o-mini", label: "gpt-4o-mini" },
+  { id: "claude-sonnet-4-20250514", label: "claude-sonnet-4-20250514" },
+  { id: "claude-3-5-sonnet-20240620", label: "claude-3-5-sonnet-20240620" },
+  { id: "claude-3-haiku-20240307", label: "claude-3-haiku-20240307" },
+];
 
 export const agentConfigurationDoc = `# openclaw_gateway agent configuration
 

@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, uniqueIndex } from "drizzle-orm/pg-core";
 
 export const authUsers = pgTable("user", {
   id: text("id").primaryKey(),
@@ -19,7 +19,9 @@ export const authSessions = pgTable("session", {
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
   userId: text("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
-});
+}, (table) => ({
+  tokenUniqueIdx: uniqueIndex("session_token_unique_idx").on(table.token),
+}));
 
 export const authAccounts = pgTable("account", {
   id: text("id").primaryKey(),

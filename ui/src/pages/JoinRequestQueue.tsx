@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { useBreadcrumbs } from "@/context/BreadcrumbContext";
 import { useCompany } from "@/context/CompanyContext";
+import { RequireCompany } from "../components/RequireCompany";
 import { useToast } from "@/context/ToastContext";
 import { queryKeys } from "@/lib/queryKeys";
 
@@ -56,10 +57,6 @@ export function JoinRequestQueue() {
     },
   });
 
-  if (!selectedCompanyId) {
-    return <div className="text-sm text-muted-foreground">Select a company to review join requests.</div>;
-  }
-
   if (requestsQuery.isLoading) {
     return <div className="text-sm text-muted-foreground">Loading join requests…</div>;
   }
@@ -75,6 +72,7 @@ export function JoinRequestQueue() {
   }
 
   return (
+    <RequireCompany icon={UserPlus2} message="Select a company to review join requests.">
     <div className="max-w-6xl space-y-6">
       <div className="space-y-3">
         <div className="flex items-center gap-2">
@@ -191,5 +189,6 @@ export function JoinRequestQueue() {
         )}
       </div>
     </div>
+    </RequireCompany>
   );
 }

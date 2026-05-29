@@ -8,6 +8,7 @@ import { queryKeys } from "../lib/queryKeys";
 import { agentUrl } from "../lib/utils";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { RequireCompany } from "../components/RequireCompany";
 import { EmptyState } from "../components/EmptyState";
 import { PageSkeleton } from "../components/PageSkeleton";
 import { AgentIcon } from "../components/AgentIconPicker";
@@ -429,10 +430,6 @@ export function OrgChart() {
     };
   }, [pan, zoom]);
 
-  if (!selectedCompanyId) {
-    return <EmptyState icon={Network} message="Select a company to view the org chart." />;
-  }
-
   if (isLoading) {
     return <PageSkeleton variant="org-chart" />;
   }
@@ -442,6 +439,7 @@ export function OrgChart() {
   }
 
   return (
+    <RequireCompany icon={Network} message="Select a company to view the org chart.">
     <div className="flex h-(--sz-calc-38) min-h-(--sz-420px) flex-col md:h-full md:min-h-0">
       <div className="mb-2 flex shrink-0 flex-wrap items-center justify-start gap-2">
         <Link to="/company/import">
@@ -618,6 +616,7 @@ export function OrgChart() {
         </div>
       </div>
     </div>
+    </RequireCompany>
   );
 }
 

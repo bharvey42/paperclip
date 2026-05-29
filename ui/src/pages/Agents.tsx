@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, lazy, Suspense } from "react";
+import { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
 import { Link, useNavigate, useLocation } from "@/lib/router";
 import { useQuery } from "@tanstack/react-query";
 import { agentsApi, type OrgNode } from "../api/agents";
@@ -17,6 +17,7 @@ import { MembershipAction } from "../components/MembershipAction";
 import { StarToggle } from "../components/StarToggle";
 import { EntityRow } from "../components/EntityRow";
 import { BuiltInLifecycleChip } from "../components/BuiltInAgentBadges";
+import { RequireCompany } from "../components/RequireCompany";
 import { EmptyState } from "../components/EmptyState";
 import { PageSkeleton } from "../components/PageSkeleton";
 import { relativeTime, cn, agentRouteRef, agentUrl } from "../lib/utils";
@@ -271,17 +272,19 @@ export function Agents() {
   const membershipsQuery = useResourceMemberships(selectedCompanyId);
   const membershipMutation = useResourceMembershipMutation(selectedCompanyId);
 
-  // Map agentId -> first live run + live run count
-  const liveRunByAgent = useMemo(() => {
-    const map = new Map<string, { runId: string; liveCount: number }>();
+  const liveRunByAgentRef = useRef<Map<string, { runId: string; liveCount: number }>>(new Map());
+
+  useMemo(() => {
+    const map = liveRunByAgentRef.current;
+    map.clear();
     for (const r of runs ?? []) {
       if (r.status !== "running" && r.status !== "queued") continue;
       const existing = map.get(r.agentId);
       if (existing) {
         existing.liveCount += 1;
-        continue;
+      } else {
+        map.set(r.agentId, { runId: r.id, liveCount: 1 });
       }
-      map.set(r.agentId, { runId: r.id, liveCount: 1 });
     }
     return map;
   }, [runs]);
@@ -324,9 +327,6 @@ export function Agents() {
     }
   }, [builtInAgentsEnabled, instanceSettings, navigate, requestedTab, selectedCompanyId]);
 
-  if (!selectedCompanyId) {
-    return <EmptyState icon={Bot} message="Select a company to view agents." />;
-  }
 
   if (isLoading) {
     return <PageSkeleton variant="list" />;
@@ -429,11 +429,11 @@ export function Agents() {
         trailing={
           <div className="flex items-center gap-3">
             <div className="hidden sm:flex items-center gap-3">
-              {liveRunByAgent.has(agent.id) && (
+              {liveRunByAgentRef.current.has(agent.id) && (
                 <LiveRunIndicator
                   agentRef={agentRouteRef(agent)}
-                  runId={liveRunByAgent.get(agent.id)!.runId}
-                  liveCount={liveRunByAgent.get(agent.id)!.liveCount}
+                  runId={liveRunByAgentRef.current.get(agent.id)!.runId}
+                  liveCount={liveRunByAgentRef.current.get(agent.id)!.liveCount}
                 />
               )}
               <span className="w-20 flex justify-end">
@@ -493,6 +493,7 @@ export function Agents() {
   };
 
   return (
+    <RequireCompany icon={Bot} message="Select a company to view agents.">
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Tabs value={tab} onValueChange={(v) => navigate(`/agents/${v}`)}>
@@ -532,6 +533,9 @@ export function Agents() {
               </button>
             </div>
           )}
+          {forceListView && (
+            <span className="text-xs text-muted-foreground">Org chart not available on mobile</span>
+          )}
           <Button size="sm" variant="outline" onClick={openNewAgent}>
             <Plus className="h-3.5 w-3.5 mr-1.5" />
             New Agent
@@ -543,7 +547,7 @@ export function Agents() {
         <p className="text-xs text-muted-foreground">{filtered.length} agent{filtered.length !== 1 ? "s" : ""}</p>
       )}
 
-      {error && <p className="text-sm text-destructive">{error.message}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error.message}</p>}
 
       {agents && agents.length === 0 && (
         <EmptyState
@@ -576,7 +580,7 @@ export function Agents() {
               node={node}
               depth={0}
               agentMap={agentMap}
-              liveRunByAgent={liveRunByAgent}
+              liveRunByAgent={liveRunByAgentRef.current}
               environmentByAgentId={environmentByAgentId}
               environmentDataLoading={environmentDataLoading}
               showEnvironment={showEnvironmentColumn}
@@ -614,6 +618,7 @@ export function Agents() {
         </Suspense>
       )}
     </div>
+    </RequireCompany>
   );
 }
 

@@ -11,7 +11,7 @@ import { collectLiveIssueIds } from "../lib/liveIssueIds";
 import { usePublishSharedQueryData, useSharedPollingQuery } from "@/hooks/useSharedPolling";
 import { queryKeys } from "../lib/queryKeys";
 import { createIssueDetailLocationState } from "../lib/issueDetailBreadcrumb";
-import { EmptyState } from "../components/EmptyState";
+import { RequireCompany } from "../components/RequireCompany";
 import { IssuesList } from "../components/IssuesList";
 import { CircleDot } from "lucide-react";
 import type { Issue } from "@paperclipai/shared";
@@ -133,6 +133,14 @@ export function Issues() {
 
   const issuePageSize = workspaceIdFilter ? WORKSPACE_FILTER_ISSUE_LIMIT : ISSUES_PAGE_SIZE;
 
+  const [serverSortField, setServerSortField] = useState<string>("updated");
+  const [serverSortDir, setServerSortDir] = useState<"asc" | "desc">("desc");
+
+  const handleSortChange = useCallback((field: string, dir: "asc" | "desc") => {
+    setServerSortField(field);
+    setServerSortDir(dir);
+  }, []);
+
   const {
     data: issuePages,
     isLoading,
@@ -151,6 +159,9 @@ export function Issues() {
       "with-routine-executions",
       "infinite",
       issuePageSize,
+      "sort",
+      serverSortField,
+      serverSortDir,
     ],
     queryFn: ({ pageParam, signal }) => issuesApi.listCompact(selectedCompanyId!, {
       participantAgentId,
@@ -158,8 +169,13 @@ export function Issues() {
       includeRoutineExecutions: true,
       limit: issuePageSize,
       offset: pageParam,
-      sortField: "updated",
-      sortDir: "desc",
+      ...(serverSortField !== "workflow" ? {
+        sortField: serverSortField as "updated" | "created" | "priority" | "status" | "title",
+        sortDir: serverSortDir,
+      } : {
+        sortField: "updated",
+        sortDir: "desc" as const,
+      }),
     }, { signal }),
     initialPageParam: 0,
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
@@ -187,11 +203,8 @@ export function Issues() {
     },
   });
 
-  if (!selectedCompanyId) {
-    return <EmptyState icon={CircleDot} message="Select a company to view tasks." />;
-  }
-
   return (
+    <RequireCompany icon={CircleDot} message="Select a company to view issues.">
     <IssuesList
       issues={issues ?? []}
       isLoading={isLoading}
@@ -210,7 +223,9 @@ export function Issues() {
       hasMoreIssues={hasMoreServerIssues}
       onLoadMoreIssues={loadMoreServerIssues}
       onUpdateIssue={(id, data) => updateIssue.mutate({ id, data })}
+      onSortChange={handleSortChange}
       searchFilters={participantAgentId || workspaceIdFilter ? { participantAgentId, workspaceId: workspaceIdFilter } : undefined}
     />
+    </RequireCompany>
   );
 }

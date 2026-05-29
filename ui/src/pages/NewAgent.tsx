@@ -207,6 +207,23 @@ export function NewAgent() {
     setTestAgentFeedback(feedback);
   }, []);
 
+  const isDirty = name.trim() !== "" ||
+    title.trim() !== "" ||
+    role !== "general" ||
+    reportsTo !== null ||
+    selectedSkillKeys.length > 0 ||
+    Object.keys(defaultCreateValues).some((key) => {
+      const k = key as keyof CreateConfigValues;
+      return configValues[k] !== defaultCreateValues[k];
+    });
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const handler = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [isDirty]);
+
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>

@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { useNavigate, useSearchParams } from "@/lib/router";
 import { useCompany } from "../context/CompanyContext";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
+import { RequireCompany } from "../components/RequireCompany";
 import { useDialogActions } from "../context/DialogContext";
 import { searchApi } from "../api/search";
 import { agentsApi } from "../api/agents";
@@ -356,13 +357,14 @@ export function Search() {
       activeFilters,
       sort,
     ] as const,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       searchApi.search(selectedCompanyId!, {
         q: trimmedQuery,
         scope,
         limit: COMPANY_SEARCH_DEFAULT_LIMIT,
         ...activeFilters,
         ...(sort !== "relevance" ? { sort } : {}),
+        signal,
       }),
     enabled: queryEnabled,
     placeholderData: (previousData) => previousData,
@@ -546,9 +548,6 @@ export function Search() {
   const isEmpty = !!data && !isFetching && totalResults === 0;
   const hasError = !!error && !isLoading;
   const apiError = hasError ? shapeError(error) : null;
-  const apiMessage = data?.results === undefined && data ? null : null;
-  void apiMessage;
-
   // Zero-results recovery (wireframe screen 4) is only meaningful when active
   // filters are what emptied the page; the backend signals that via `zeroResults`.
   const zeroResultsSlot: ReactNode = data?.zeroResults ? (
@@ -585,6 +584,7 @@ export function Search() {
   const searchDisplayLabel = displayQuery || operatorPills.map((pill) => pill.label).join(" ");
 
   return (
+    <RequireCompany icon={SearchIcon} message="Select a company to search.">
     <div className="flex h-full min-h-0 flex-col" data-page="search">
       <div className="border-b border-border px-4 py-3 sm:px-6">
         <h1 className="sr-only">Search</h1>
@@ -749,6 +749,7 @@ export function Search() {
         />
       ) : null}
     </div>
+    </RequireCompany>
   );
 }
 

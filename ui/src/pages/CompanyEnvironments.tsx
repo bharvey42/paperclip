@@ -33,6 +33,7 @@ import {
 import { JsonSchemaForm, getDefaultValues, validateJsonSchemaForm } from "@/components/JsonSchemaForm";
 import { useBreadcrumbs } from "@/context/BreadcrumbContext";
 import { useCompany } from "@/context/CompanyContext";
+import { RequireCompany } from "../components/RequireCompany";
 import { useToast } from "@/context/ToastContext";
 import { queryKeys } from "@/lib/queryKeys";
 import { Link, useNavigate, useParams } from "@/lib/router";
@@ -1556,10 +1557,6 @@ export function CompanyEnvironments({ mode = "list" }: CompanyEnvironmentsProps)
     savedEnvironments,
   );
 
-  if (!selectedCompanyId) {
-    return <div className="text-sm text-muted-foreground">Select a company context to manage environment secrets and bindings.</div>;
-  }
-
   if (!environmentsEnabled) {
     return (
       <div className="max-w-3xl space-y-4">
@@ -1571,7 +1568,18 @@ export function CompanyEnvironments({ mode = "list" }: CompanyEnvironmentsProps)
   }
 
   return (
-    <div className="max-w-5xl space-y-6" data-testid="instance-settings-environments-section">
+    <RequireCompany icon={Settings} message="Select a company to manage environments.">
+    <div className="max-w-5xl space-y-6" data-testid="company-settings-environments-section">
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <Settings className="h-5 w-5 text-muted-foreground" />
+          <h1 className="text-lg font-semibold">Company Environments</h1>
+        </div>
+        <p className="max-w-3xl text-sm text-muted-foreground">
+          Define reusable execution targets for projects, issue workspaces, and remote-capable adapters.
+        </p>
+      </div>
+
       {!isEnvironmentFormPage ? (
       <div className="space-y-4 rounded-md border border-border px-4 py-4">
         <div className="rounded-md border border-border/60 bg-muted/20 px-3 py-3">
@@ -1990,5 +1998,6 @@ export function CompanyEnvironments({ mode = "list" }: CompanyEnvironmentsProps)
         </div>
       ) : null}
     </div>
+    </RequireCompany>
   );
 }

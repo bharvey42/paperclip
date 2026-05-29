@@ -9,6 +9,7 @@ import { useCompany } from "../context/CompanyContext";
 import { useDialogActions } from "../context/DialogContext";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
 import { queryKeys } from "../lib/queryKeys";
+import { keepPreviousDataForSameQueryTail } from "../lib/query-placeholder-data";
 import { GoalProperties } from "../components/GoalProperties";
 import { GoalTree } from "../components/GoalTree";
 import { StatusBadge } from "../components/StatusBadge";
@@ -34,6 +35,7 @@ export function GoalPropertiesToggleButton({
     <Button
       variant="ghost"
       size="icon-xs"
+      aria-label="Show properties"
       className={cn(
         "hidden md:inline-flex shrink-0 transition-opacity duration-200",
         panelVisible ? "opacity-0 pointer-events-none w-0 overflow-hidden" : "opacity-100",
@@ -61,7 +63,8 @@ export function GoalDetail() {
   } = useQuery({
     queryKey: queryKeys.goals.detail(goalId!),
     queryFn: () => goalsApi.get(goalId!),
-    enabled: !!goalId
+    enabled: !!goalId,
+    placeholderData: keepPreviousDataForSameQueryTail<Goal>(goalId ?? "pending"),
   });
   const resolvedCompanyId = goal?.companyId ?? selectedCompanyId;
 

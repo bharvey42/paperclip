@@ -181,6 +181,17 @@ This policy makes training exports self-describing while keeping the decision re
 
 The plugin runtime tracks plugin-owned database namespaces and migrations in `plugin_database_namespaces` and `plugin_migrations`. Hosted deployments that separate runtime and migration connections should set `DATABASE_MIGRATION_URL`; plugin namespace migration work uses the migration connection when present.
 
+## Design Decisions
+
+### Company Foreign Keys (D8)
+All `companyId` foreign keys use `RESTRICT` (no cascade delete) by design. Company hard-delete requires manually removing all child rows first. This protects against accidental data loss.
+
+### Issue Attachment Asset Uniqueness (D9)
+The `issue_attachments.assetUq` unique constraint on `assetId` prevents the same asset from being linked to multiple issues. Each attachment belongs to exactly one issue.
+
+### Global Issue Prefix (D13)
+`companies.issuePrefixUniqueIdx` is globally unique across all companies, not company-scoped. This ensures unambiguous issue identification when referencing issues across company boundaries.
+
 ## Backups
 
 Paperclip supports automatic and manual logical database backups. These dumps include
@@ -253,3 +264,21 @@ pnpm secrets:migrate-inline-env --apply
 ```
 
 Hosted AWS provider notes live in [SECRETS-AWS-PROVIDER.md](./SECRETS-AWS-PROVIDER.md).
+
+## updatedAt Auto-Update
+
+The `.defaultNow()` method on `updatedAt` columns only fires on INSERT. There is no automatic update-on-UPDATE mechanism. Every mutation path must set `updatedAt` manually, or a PostgreSQL `BEFORE UPDATE` trigger must be added in production.
+
+To add the trigger manually:
+
+```sql
+CREATE OR REPLACE FUNCTION update_updated_at_column()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$ language 'plpgsql';
+```
+
+Apply to each table that needs it.

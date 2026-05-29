@@ -26,6 +26,6 @@ export const projects = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
-    companyIdx: index("projects_company_idx").on(table.companyId),
+    companyStatusIdx: index("projects_company_status_idx").on(table.companyId, table.status),
   }),
 );

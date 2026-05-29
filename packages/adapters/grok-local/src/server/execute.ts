@@ -39,7 +39,7 @@ import {
   refreshPaperclipWorkspaceEnvForExecution,
   DEFAULT_PAPERCLIP_AGENT_PROMPT_TEMPLATE,
 } from "@paperclipai/adapter-utils/server-utils";
-import { DEFAULT_GROK_LOCAL_MODEL } from "../index.js";
+import { DEFAULT_GROK_LOCAL_MODEL, SANDBOX_INSTALL_COMMAND } from "../index.js";
 import { isGrokUnknownSessionError, parseGrokJsonl } from "./parse.js";
 
 const __moduleDir = path.dirname(fileURLToPath(import.meta.url));
@@ -90,6 +90,7 @@ type StageCleanup = {
 
 type StagedGrokAssets = {
   cleanup: () => Promise<void>;
+  stagedLocalPaths: string[];
   stagedSkillsCount: number;
   stagedInstructionsPath: string | null;
   rulesFilePath: string | null;
@@ -173,6 +174,7 @@ async function stageGrokProjectAssets(input: {
     stagedSkillsCount,
     stagedInstructionsPath,
     rulesFilePath,
+    stagedLocalPaths: cleanup.map((entry) => entry.path),
     cleanup: async () => {
       for (const entry of [...cleanup].reverse()) {
         if (entry.kind === "file") {
@@ -239,6 +241,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     onLog,
   });
   let restoreRemoteWorkspace: (() => Promise<void>) | null = null;
+  let removeRemotePath: ((path: string) => Promise<void>) | null = null;
 
   try {
     const envConfig = parseObject(config.env);
@@ -324,13 +327,14 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         adapterKey: "grok",
         workspaceLocalDir: cwd,
         timeoutSec,
-        installCommand: ctx.runtimeCommandSpec?.installCommand ?? null,
+        installCommand: ctx.runtimeCommandSpec?.installCommand ?? SANDBOX_INSTALL_COMMAND,
         detectCommand: ctx.runtimeCommandSpec?.detectCommand ?? command,
         onProgress: (line) => onLog("stdout", line),
         onRuntimeProgress: ctx.onRuntimeProgress,
       });
       restoreRemoteWorkspace = () =>
         preparedExecutionTargetRuntime.restoreWorkspace((line) => onLog("stdout", line));
+      removeRemotePath = (p: string) => preparedExecutionTargetRuntime.removeRemotePath(p);
       effectiveExecutionCwd = preparedExecutionTargetRuntime.workspaceRemoteDir ?? effectiveExecutionCwd;
       refreshPaperclipWorkspaceEnvForExecution({
         env,
@@ -355,7 +359,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     );
     const runtimeEnv = ensurePathInEnv(effectiveEnv);
     await ensureAdapterExecutionTargetCommandResolvable(command, executionTarget, cwd, runtimeEnv, {
-      installCommand: ctx.runtimeCommandSpec?.installCommand ?? null,
+      installCommand: SANDBOX_INSTALL_COMMAND,
       timeoutSec,
     });
     const resolvedCommand = await resolveAdapterExecutionTargetCommandForLogs(command, executionTarget, cwd, runtimeEnv);
@@ -582,9 +586,18 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
 
     return toResult(initial);
   } finally {
+    const remoteRm = removeRemotePath;
     await Promise.all([
       restoreRemoteWorkspace?.(),
       stagedAssets.cleanup(),
+      ...(remoteRm
+        ? stagedAssets.stagedLocalPaths
+            .filter((p) => p.startsWith(`${cwd}${path.sep}`) || p.startsWith(cwd))
+            .map((p) => {
+              const rel = path.relative(cwd, p);
+              return remoteRm(rel).catch(() => undefined);
+            })
+        : []),
     ]);
   }
 }
