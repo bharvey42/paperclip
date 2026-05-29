@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "../errors.js";
 import { errorHandler } from "../middleware/error-handler.js";
 
@@ -10,6 +10,8 @@ function makeReq(): Request {
     body: { a: 1 },
     params: { id: "123" },
     query: { q: "x" },
+    header(name: string) { return (this as any)._headers?.[name.toLowerCase()]; },
+    _headers: {} as Record<string, string>,
   } as unknown as Request;
 }
 
@@ -23,6 +25,14 @@ function makeRes(): Response {
 }
 
 describe("errorHandler", () => {
+  const originalCloudTenantToken = process.env.PAPERCLIP_CLOUD_TENANT_SERVER_TOKEN;
+  beforeEach(() => {
+    delete process.env.PAPERCLIP_CLOUD_TENANT_SERVER_TOKEN;
+  });
+  afterAll(() => {
+    if (originalCloudTenantToken === undefined) delete process.env.PAPERCLIP_CLOUD_TENANT_SERVER_TOKEN;
+    else process.env.PAPERCLIP_CLOUD_TENANT_SERVER_TOKEN = originalCloudTenantToken;
+  });
   it("attaches the original Error to res.err for 500s", () => {
     const req = makeReq();
     const res = makeRes() as any;
@@ -38,10 +48,12 @@ describe("errorHandler", () => {
   });
 
   it("exposes raw 500 messages for trusted Cloud tenant imports", () => {
+    process.env.PAPERCLIP_CLOUD_TENANT_SERVER_TOKEN = "tenant-token";
     const req = {
       ...makeReq(),
       method: "POST",
       originalUrl: "/api/companies/import",
+      _headers: { "x-paperclip-cloud-tenant-token": "tenant-token" },
       actor: {
         type: "board",
         userId: "cloud-user",
@@ -60,6 +72,56 @@ describe("errorHandler", () => {
       message: "portable file references missing upload id",
     });
     expect(res.err).toBe(err);
+  });
+
+  it("does not expose 500 details for Cloud tenant imports with wrong token", () => {
+    process.env.PAPERCLIP_CLOUD_TENANT_SERVER_TOKEN = "tenant-token";
+    const req = {
+      ...makeReq(),
+      method: "POST",
+      originalUrl: "/api/companies/import",
+      _headers: { "x-paperclip-cloud-tenant-token": "wrong-token" },
+      actor: {
+        type: "board",
+        userId: "cloud-user",
+        source: "cloud_tenant",
+      },
+    } as unknown as Request;
+    const res = makeRes() as any;
+    const next = vi.fn() as unknown as NextFunction;
+    const err = new Error("portable file references missing upload id");
+
+    errorHandler(err, req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith({
+      error: "Internal server error",
+    });
+  });
+
+  it("does not expose 500 details for Cloud tenant imports with no token", () => {
+    process.env.PAPERCLIP_CLOUD_TENANT_SERVER_TOKEN = "tenant-token";
+    const req = {
+      ...makeReq(),
+      method: "POST",
+      originalUrl: "/api/companies/import",
+      _headers: {},
+      actor: {
+        type: "board",
+        userId: "cloud-user",
+        source: "cloud_tenant",
+      },
+    } as unknown as Request;
+    const res = makeRes() as any;
+    const next = vi.fn() as unknown as NextFunction;
+    const err = new Error("portable file references missing upload id");
+
+    errorHandler(err, req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith({
+      error: "Internal server error",
+    });
   });
 
   it("attaches HttpError instances for 500 responses", () => {

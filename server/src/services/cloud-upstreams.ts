@@ -1,5 +1,5 @@
 import crypto, { sign } from "node:crypto";
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import type {
   CloudUpstreamConnectStartResponse,
   CloudUpstreamActivationDecision,
@@ -298,9 +298,16 @@ export function cloudUpstreamService(db: Db, options: { instanceId?: string } = 
           : []),
       ];
       const created = await db.transaction(async (tx) => {
-        await tx.execute(
-          sql`select ${cloudUpstreamConnections.id} from ${cloudUpstreamConnections} where ${cloudUpstreamConnections.id} = ${connection.id} and ${cloudUpstreamConnections.companyId} = ${connection.companyId} for update`,
-        );
+        await tx
+          .select({ id: cloudUpstreamConnections.id })
+          .from(cloudUpstreamConnections)
+          .where(
+            and(
+              eq(cloudUpstreamConnections.id, connection.id),
+              eq(cloudUpstreamConnections.companyId, connection.companyId),
+            ),
+          )
+          .for("update");
         await assertNoRunningRun(input.connectionId, input.companyId, tx);
         const [row] = await tx.insert(cloudUpstreamRuns).values({
           id: runId,

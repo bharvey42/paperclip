@@ -68,6 +68,7 @@ import { IssueContinuationHandoff } from "../components/IssueContinuationHandoff
 import { IssueDocumentsSection } from "../components/IssueDocumentsSection";
 import { IssueSiblingNavigation } from "../components/IssueSiblingNavigation";
 import { IssuesList } from "../components/IssuesList";
+import { PageSkeleton } from "../components/PageSkeleton";
 import { AgentIcon } from "../components/AgentIconPicker";
 import { IssueReferenceActivitySummary } from "../components/IssueReferenceActivitySummary";
 import { IssueRelatedWorkPanel } from "../components/IssueRelatedWorkPanel";
@@ -401,117 +402,7 @@ function IssueSectionSkeleton({
   );
 }
 
-function IssueChatSkeleton() {
-  return (
-    <div className="space-y-3 rounded-lg border border-border p-3">
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-8 w-8 rounded-full" />
-          <div className="space-y-2">
-            <Skeleton className="h-3 w-24" />
-            <Skeleton className="h-3 w-16" />
-          </div>
-        </div>
-        <Skeleton className="h-20 w-full rounded-xl" />
-      </div>
-      <div className="space-y-2">
-        <div className="flex items-center justify-end gap-2">
-          <div className="space-y-2 text-right">
-            <Skeleton className="ml-auto h-3 w-20" />
-            <Skeleton className="ml-auto h-3 w-14" />
-          </div>
-          <Skeleton className="h-8 w-8 rounded-full" />
-        </div>
-        <Skeleton className="ml-auto h-16 w-[85%] rounded-xl" />
-      </div>
-      <div className="space-y-2 border-t border-border pt-3">
-        <Skeleton className="h-3 w-28" />
-        <Skeleton className="h-24 w-full rounded-xl" />
-      </div>
-    </div>
-  );
-}
 
-function IssueDetailLoadingState({
-  headerSeed,
-}: {
-  headerSeed: ReturnType<typeof readIssueDetailHeaderSeed>;
-}) {
-  const identifier = headerSeed?.identifier ?? headerSeed?.id.slice(0, 8) ?? null;
-
-  return (
-    <div className="max-w-3xl space-y-6">
-      <div className="space-y-3">
-        <Skeleton className="h-3 w-40" />
-
-        <div className="flex items-center gap-2 min-w-0 flex-wrap">
-          {headerSeed ? (
-            <>
-              <StatusIcon status={headerSeed.status} blockerAttention={headerSeed.blockerAttention} />
-              <PriorityIcon priority={headerSeed.priority} />
-              {identifier ? (
-                <span className="text-sm font-mono text-muted-foreground shrink-0">{identifier}</span>
-              ) : null}
-              {headerSeed.originKind === "routine_execution" && headerSeed.originId ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-violet-500/30 bg-violet-500/10 px-2 py-0.5 text-[10px] font-medium text-violet-600 dark:text-violet-400 shrink-0">
-                  <Repeat className="h-3 w-3" />
-                  Routine
-                </span>
-              ) : null}
-              {headerSeed.projectId ? (
-                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground rounded px-1 -mx-1 py-0.5 min-w-0">
-                  <Hexagon className="h-3 w-3 shrink-0" />
-                  <span className="truncate">
-                    {headerSeed.projectName ?? headerSeed.projectId.slice(0, 8)}
-                  </span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground opacity-50 px-1 -mx-1 py-0.5">
-                  <Hexagon className="h-3 w-3 shrink-0" />
-                  No project
-                </span>
-              )}
-            </>
-          ) : (
-            <>
-              <Skeleton className="h-6 w-6" />
-              <Skeleton className="h-6 w-6" />
-              <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-4 w-28" />
-            </>
-          )}
-        </div>
-
-        {headerSeed ? (
-          <>
-            <h2 className="text-xl font-bold leading-tight">{headerSeed.title}</h2>
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-full max-w-xl" />
-              <Skeleton className="h-4 w-[72%]" />
-            </div>
-          </>
-        ) : (
-          <>
-            <Skeleton className="h-8 w-[min(100%,22rem)]" />
-            <Skeleton className="h-16 w-full" />
-          </>
-        )}
-      </div>
-
-      <Skeleton className="h-28 w-full rounded-lg border border-border" />
-
-      <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-8 w-20" />
-          <Skeleton className="h-8 w-20" />
-        </div>
-        <IssueChatSkeleton />
-      </div>
-
-      <IssueSectionSkeleton titleWidth="w-24" rows={3} />
-    </div>
-  );
-}
 
 interface InboxMobileToolbarProps {
   backHref: string;
@@ -535,6 +426,7 @@ function InboxMobileToolbar({
   onHide,
 }: InboxMobileToolbarProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -543,10 +435,8 @@ function InboxMobileToolbar({
         variant="ghost"
         size="icon-sm"
         onClick={() => {
-          // Use browser back when we have real history so the inbox
-          // restores its scroll position. Fall back to a PUSH to
-          // backHref when there's no prior entry (e.g. deep-link).
-          if (window.history.length > 1) {
+          sessionStorage.setItem("inboxScrollY", String(window.scrollY));
+          if (location.key !== "default") {
             navigate(-1);
           } else {
             navigate(backHref);
@@ -2772,6 +2662,7 @@ export function IssueDetail() {
       if (action === "navigate_inbox") {
         event.preventDefault();
         event.stopPropagation();
+        sessionStorage.setItem("inboxScrollY", String(window.scrollY));
         navigate(sourceBreadcrumb.href.startsWith("/inbox") ? sourceBreadcrumb.href : "/inbox");
         return;
       }
@@ -3078,7 +2969,7 @@ export function IssueDetail() {
     [activePauseHold?.holdId, activeRootPauseHoldsForDisplay],
   );
 
-  if (isLoading) return <IssueDetailLoadingState headerSeed={issueHeaderSeed} />;
+  if (isLoading) return <PageSkeleton variant="detail" />;
   if (error) return <p className="text-sm text-destructive">{error.message}</p>;
   if (!issue) return null;
 

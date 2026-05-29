@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type SVGProps } from "react";
+import { useCallback, useEffect, useMemo, useState, type SVGProps } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "@/lib/router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
@@ -22,6 +22,7 @@ import { useCompany } from "../context/CompanyContext";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
 import { useToastActions } from "../context/ToastContext";
 import { queryKeys } from "../lib/queryKeys";
+import { RequireCompany } from "../components/RequireCompany";
 import { EmptyState } from "../components/EmptyState";
 import { MarkdownBody } from "../components/MarkdownBody";
 import { MarkdownEditor } from "../components/MarkdownEditor";
@@ -352,6 +353,7 @@ function SourceFilterMenu({
         <Button
           variant="ghost"
           size="icon-sm"
+          aria-label="Filter by source"
           className={cn("relative shrink-0", activeFilterCount > 0 && "text-blue-600 dark:text-blue-400")}
           title={activeFilterCount > 0 ? `Filters: ${activeFilterCount}` : "Filter"}
         >
@@ -398,6 +400,7 @@ function CatalogFilterMenu({
         <Button
           variant="ghost"
           size="icon-sm"
+          aria-label="Filter catalog"
           className={cn("relative shrink-0", activeFilterCount > 0 && "text-blue-600 dark:text-blue-400")}
           title={activeFilterCount > 0 ? `Filters: ${activeFilterCount}` : "Filter"}
         >
@@ -1892,6 +1895,11 @@ export function CompanySkills() {
     },
   });
 
+  const handleAddSkillSource = useCallback(() => {
+    if (!source.trim()) return;
+    importSkill.mutate(source.trim());
+  }, [source, importSkill]);
+
   const createSkill = useMutation({
     mutationFn: (payload: CompanySkillCreateRequest) => companySkillsApi.create(selectedCompanyId!, payload),
     onSuccess: async (skill) => {
@@ -2229,20 +2237,8 @@ export function CompanySkills() {
     },
   });
 
-  if (!selectedCompanyId) {
-    return <EmptyState icon={Boxes} message="Select a company to manage skills." />;
-  }
-
-  function handleAddSkillSource() {
-    const trimmedSource = source.trim();
-    if (trimmedSource.length === 0) {
-      setEmptySourceHelpOpen(true);
-      return;
-    }
-    importSkill.mutate(trimmedSource);
-  }
-
   return (
+    <RequireCompany icon={Boxes} message="Select a company to manage skills.">
     <>
       <Dialog open={deleteOpen} onOpenChange={closeDeleteDialog}>
         <DialogContent className="sm:max-w-md">
@@ -2375,6 +2371,7 @@ export function CompanySkills() {
               <Button
                 variant="ghost"
                 size="icon-sm"
+                aria-label="Scan workspaces for skills"
                 onClick={() => scanProjects.mutate()}
                 disabled={scanProjects.isPending}
                 title="Scan project workspaces for skills"
@@ -2616,5 +2613,6 @@ export function CompanySkills() {
         )}
       </div>
     </>
+    </RequireCompany>
   );
 }

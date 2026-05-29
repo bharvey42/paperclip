@@ -18,7 +18,7 @@ import { heartbeatRuns } from "./heartbeat_runs.js";
 export const workspaceRuntimeServices = pgTable(
   "workspace_runtime_services",
   {
-    id: uuid("id").primaryKey(),
+    id: uuid("id").primaryKey().defaultRandom(),
     companyId: uuid("company_id").notNull().references(() => companies.id),
     projectId: uuid("project_id").references(() => projects.id, { onDelete: "set null" }),
     projectWorkspaceId: uuid("project_workspace_id").references(() => projectWorkspaces.id, { onDelete: "set null" }),

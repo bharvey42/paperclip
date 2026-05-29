@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { cn } from "../lib/utils";
 import { MarkdownBody } from "./MarkdownBody";
 import { MarkdownEditor, type MarkdownEditorRef, type MentionOption } from "./MarkdownEditor";
@@ -43,7 +43,7 @@ export function queueContainedBlurCommit(container: HTMLDivElement, onCommit: ()
   };
 }
 
-export function InlineEditor({
+export const InlineEditor = React.memo(function InlineEditor({
   value,
   onSave,
   as: Tag = "span",
@@ -68,6 +68,7 @@ export function InlineEditor({
   const pendingFocusFrameRef = useRef<number | null>(null);
   const justEnteredEditRef = useRef(false);
   const hasBeenFocusedRef = useRef(false);
+  const savingRef = useRef(false);
   const {
     state: autosaveState,
     markDirty,
@@ -154,18 +155,24 @@ export function InlineEditor({
 
 
   const commit = useCallback(async (nextValue = draft) => {
-    const valueToSave = nextValue.trim();
-    const valueChanged = valueToSave !== value;
-    const shouldSave = nullable
-      ? valueChanged
-      : Boolean(valueToSave && valueChanged);
-    if (shouldSave) {
-      await Promise.resolve(onSave(valueToSave));
-    } else {
-      setDraft(value);
-    }
-    if (!multiline) {
-      setEditing(false);
+    if (savingRef.current) return;
+    savingRef.current = true;
+    try {
+      const valueToSave = nextValue.trim();
+      const valueChanged = valueToSave !== value;
+      const shouldSave = nullable
+        ? valueChanged
+        : Boolean(valueToSave && valueChanged);
+      if (shouldSave) {
+        await Promise.resolve(onSave(valueToSave));
+      } else {
+        setDraft(value);
+      }
+      if (!multiline) {
+        setEditing(false);
+      }
+    } finally {
+      savingRef.current = false;
     }
   }, [draft, multiline, nullable, onSave, value]);
 
@@ -403,4 +410,4 @@ export function InlineEditor({
       {value || placeholder}
     </DisplayTag>
   );
-}
+});

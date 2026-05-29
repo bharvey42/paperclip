@@ -60,7 +60,7 @@ export const issuesApi = {
       q?: string;
       limit?: number;
       offset?: number;
-      sortField?: "updated";
+      sortField?: "updated" | "created" | "priority" | "status" | "title";
       sortDir?: "asc" | "desc";
     },
   ) => {

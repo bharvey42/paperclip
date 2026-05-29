@@ -29,7 +29,13 @@ const sharedOpts = {
 
 export const logger = pino({
   level: "debug",
-  redact: ["req.headers.authorization"],
+  redact: [
+    "req.headers.authorization",
+    "req.headers.cookie",
+    'req.headers["x-paperclip-cloud-tenant-token"]',
+    'req.headers["x-api-key"]',
+    'req.headers["set-cookie"]',
+  ],
 }, pino.transport({
   targets: [
     {

@@ -24,6 +24,7 @@ export interface ActivityFilters {
   entityType?: string;
   entityId?: string;
   limit?: number;
+  offset?: number;
 }
 
 const DEFAULT_ACTIVITY_LIMIT = 100;
@@ -359,6 +360,7 @@ export function activityService(db: Db) {
           ),
         )
         .orderBy(desc(activityLog.createdAt))
+        .offset(filters.offset ?? 0)
         .limit(limit)
         .then((rows) => rows.map((r) => r.activityLog));
     },

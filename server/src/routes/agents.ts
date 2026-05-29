@@ -32,6 +32,7 @@ import {
 } from "@paperclipai/adapter-utils/server-utils";
 import { trackAgentCreated } from "@paperclipai/shared/telemetry";
 import { validate } from "../middleware/validate.js";
+import { createRateLimiter } from "../middleware/rate-limiter.js";
 import {
   agentService,
   agentInstructionsService,
@@ -179,6 +180,10 @@ export function agentRoutes(
   const workspaceOperations = workspaceOperationService(db);
   const instanceSettings = instanceSettingsService(db);
   const strictSecretsMode = process.env.PAPERCLIP_SECRETS_STRICT_MODE === "true";
+  const keyCreateRateLimiter = createRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 5,
+  });
 
   async function assertAgentEnvironmentSelection(
     companyId: string,
@@ -2842,7 +2847,7 @@ export function agentRoutes(
     res.json(keys);
   });
 
-  router.post("/agents/:id/keys", validate(createAgentKeySchema), async (req, res) => {
+  router.post("/agents/:id/keys", keyCreateRateLimiter, validate(createAgentKeySchema), async (req, res) => {
     assertBoard(req);
     const id = req.params.id as string;
     const agent = await getAccessibleAgent(req, res, id);

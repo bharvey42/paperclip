@@ -1120,7 +1120,7 @@ export function AgentDetail() {
           {/* Overflow menu */}
           <Popover open={moreOpen} onOpenChange={setMoreOpen}>
             <PopoverTrigger asChild>
-              <Button variant="ghost" size="icon-xs">
+              <Button variant="ghost" size="icon-xs" aria-label="More agent actions">
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </PopoverTrigger>
@@ -2370,6 +2370,7 @@ function PromptsTab({
                   type="button"
                   size="icon"
                   variant="outline"
+                  aria-label="Add file"
                   className="h-7 w-7"
                   onClick={() => setShowNewFileInput(true)}
                 >
@@ -2381,6 +2382,7 @@ function PromptsTab({
                   type="button"
                   size="icon"
                   variant="ghost"
+                  aria-label="Close file panel"
                   className="h-7 w-7"
                   onClick={() => setShowFilePanel(false)}
                 >
@@ -2499,6 +2501,7 @@ function PromptsTab({
                   type="button"
                   size="icon"
                   variant="outline"
+                  aria-label="Open file panel"
                   className="h-7 w-7 shrink-0"
                   onClick={() => setShowFilePanel(true)}
                 >
@@ -4321,6 +4324,7 @@ function KeysTab({ agentId, companyId }: { agentId: string; companyId?: string }
             <Button
               variant="ghost"
               size="icon-sm"
+              aria-label="Toggle token visibility"
               onClick={() => setTokenVisible((v) => !v)}
               title={tokenVisible ? "Hide" : "Show"}
             >
@@ -4329,6 +4333,7 @@ function KeysTab({ agentId, companyId }: { agentId: string; companyId?: string }
             <Button
               variant="ghost"
               size="icon-sm"
+              aria-label="Copy token"
               onClick={copyToken}
               title="Copy"
             >

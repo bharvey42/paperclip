@@ -152,7 +152,6 @@ Invariant: every business record belongs to exactly one company.
 - `adapter_config` jsonb not null
 - `runtime_config` jsonb not null default `{}`; may include Paperclip runtime policy such as `modelProfiles.cheap.adapterConfig` for an optional low-cost model lane that does not change the primary adapter config
 - `default_environment_id` uuid fk `environments.id` null
-- `context_mode` enum: `thin | fat` default `thin`
 - `budget_monthly_cents` int not null default 0
 - `spent_monthly_cents` int not null default 0
 - pause fields: `pause_reason`, `paused_at`
@@ -772,8 +771,7 @@ Behavior:
 
 ## 11.4 Context Delivery
 
-- `thin`: send IDs and pointers only; agent fetches context via API
-- `fat`: include current assignments, goal summary, budget snapshot, and recent comments
+Context delivery (thin/fat) is deferred. The `context_mode` column was removed in migration 0003.
 
 ## 11.5 Recovery Model Profiles
 
@@ -923,6 +921,7 @@ Required UX behaviors:
 - redact secrets in logs (`adapter_config`, auth headers, env vars)
 - CSRF protection for board session endpoints
 - rate limit auth and key-management endpoints
+The rate limiter uses in-memory state (not shared across processes). For production multi-process deployments, a Redis-backed rate limiter is recommended.
 - strict company boundary checks on every entity fetch/mutation
 
 ## 17. Testing Strategy

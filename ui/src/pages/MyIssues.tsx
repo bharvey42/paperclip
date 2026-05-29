@@ -7,6 +7,7 @@ import { queryKeys } from "../lib/queryKeys";
 import { StatusIcon } from "../components/StatusIcon";
 
 import { EntityRow } from "../components/EntityRow";
+import { RequireCompany } from "../components/RequireCompany";
 import { EmptyState } from "../components/EmptyState";
 import { PageSkeleton } from "../components/PageSkeleton";
 import { formatDate } from "../lib/utils";
@@ -26,10 +27,6 @@ export function MyIssues() {
     enabled: !!selectedCompanyId,
   });
 
-  if (!selectedCompanyId) {
-    return <EmptyState icon={ListTodo} message="Select a company to view your issues." />;
-  }
-
   if (isLoading) {
     return <PageSkeleton variant="list" />;
   }
@@ -40,6 +37,7 @@ export function MyIssues() {
   );
 
   return (
+    <RequireCompany icon={ListTodo} message="Select a company to view your issues.">
     <div className="space-y-4">
       {error && <p className="text-sm text-destructive">{error.message}</p>}
 
@@ -68,5 +66,6 @@ export function MyIssues() {
         </div>
       )}
     </div>
+    </RequireCompany>
   );
 }

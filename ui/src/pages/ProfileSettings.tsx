@@ -31,6 +31,7 @@ export function ProfileSettings() {
     queryKey: queryKeys.auth.session,
     queryFn: () => authApi.getSession(),
     retry: false,
+    staleTime: 5 * 60 * 1000,
   });
 
   useEffect(() => {
@@ -46,6 +47,18 @@ export function ProfileSettings() {
     setName(session.user.name ?? "");
     setImage(session.user.image ?? "");
   }, [sessionQuery.data]);
+
+  const isDirty =
+    !!sessionQuery.data &&
+    ((name ?? "") !== (sessionQuery.data.user.name ?? "") ||
+      (image ?? "") !== (sessionQuery.data.user.image ?? ""));
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const handler = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [isDirty]);
 
   function syncSessionProfile(profile: CurrentUserProfile) {
     queryClient.setQueryData<AuthSession | null>(queryKeys.auth.session, (current) => {

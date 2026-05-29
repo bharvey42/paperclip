@@ -3798,6 +3798,7 @@ export function IssueChatThread({
   }, [rawMessages]);
   const latestMessagesRef = useRef<readonly ThreadMessage[]>(messages);
   latestMessagesRef.current = messages;
+  const prevMessageCountRef = useRef(messages.length);
 
   const isRunning = displayLiveRuns.some((run) => run.status === "queued" || run.status === "running");
   const unresolvedBlockers = useMemo(
@@ -4124,6 +4125,43 @@ export function IssueChatThread({
     }
     scrollToLatestCommentWithSettle(latestMessagesRef.current);
   }
+
+  useEffect(() => {
+    const prevCount = prevMessageCountRef.current;
+    prevMessageCountRef.current = messages.length;
+    if (messages.length <= prevCount) return;
+
+    const mainContent = typeof document !== "undefined"
+      ? document.getElementById("main-content")
+      : null;
+
+    let offBottom = 0;
+    if (mainContent instanceof HTMLElement) {
+      const overflowY = window.getComputedStyle(mainContent).overflowY;
+      const usesOwnScroll =
+        (overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay")
+        && mainContent.scrollHeight > mainContent.clientHeight + 1;
+      if (usesOwnScroll) {
+        offBottom = mainContent.scrollHeight - mainContent.scrollTop - mainContent.clientHeight;
+      } else {
+        const scroller = document.scrollingElement ?? document.documentElement;
+        offBottom = scroller.scrollHeight - window.scrollY - window.innerHeight;
+      }
+    } else {
+      const scroller = document.scrollingElement ?? document.documentElement;
+      offBottom = scroller.scrollHeight - window.scrollY - window.innerHeight;
+    }
+
+    if (offBottom > 150) return;
+
+    setTimeout(() => {
+      if (virtualizedThreadRef.current) {
+        virtualizedThreadRef.current.scrollToLatest({ behavior: "smooth" });
+      } else {
+        scrollToLatestCommentWithSettle(latestMessagesRef.current);
+      }
+    }, 100);
+  }, [messages.length]);
 
   const stableOnVote = useStableEvent(onVote);
   const stableOnStopRun = useStableEvent(onStopRun);

@@ -138,7 +138,7 @@ function buildWakeEnv(ctx: AdapterExecutionContext, configEnv: Record<string, st
     ["PAPERCLIP_WORKSPACE_ID", workspace.workspaceId],
     ["PAPERCLIP_WORKSPACE_REPO_URL", workspace.repoUrl],
     ["PAPERCLIP_WORKSPACE_REPO_REF", workspace.repoRef],
-    ["PAPERCLIP_WORKSPACE_BRANCH", workspace.branch],
+    ["PAPERCLIP_WORKSPACE_BRANCH", workspace.branchName],
     ["PAPERCLIP_WORKSPACE_WORKTREE_PATH", workspace.worktreePath],
     ["AGENT_HOME", workspace.agentHome],
   ];

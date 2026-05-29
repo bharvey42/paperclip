@@ -13,7 +13,8 @@ export type ToastTone = "info" | "success" | "warn" | "error";
 
 export interface ToastAction {
   label: string;
-  href: string;
+  href?: string;
+  onClick?: () => void;
 }
 
 export interface ToastInput {

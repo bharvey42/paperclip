@@ -177,11 +177,10 @@ describe("CommandPalette", () => {
   });
 
   it("includes routine execution issues in search queries", async () => {
-    const { root } = renderWithQueryClient(<CommandPalette />, container);
-
-    act(() => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }));
-    });
+    const { root } = renderWithQueryClient(
+      <CommandPalette open={true} onOpenChange={vi.fn()} />,
+      container,
+    );
 
     const setQueryButton = container.querySelector('button[aria-label="Set query"]');
     expect(setQueryButton).not.toBeNull();
@@ -205,11 +204,10 @@ describe("CommandPalette", () => {
 
   it("offers a Search-all command when the query is non-empty and routes Enter to /search when no issues match", async () => {
     mockIssuesApi.list.mockResolvedValue([]);
-    const { root } = renderWithQueryClient(<CommandPalette />, container);
-
-    act(() => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }));
-    });
+    const { root } = renderWithQueryClient(
+      <CommandPalette open={true} onOpenChange={vi.fn()} />,
+      container,
+    );
 
     const input = container.querySelector('input[aria-label="Command search"]') as HTMLInputElement;
     expect(input).not.toBeNull();
@@ -243,11 +241,10 @@ describe("CommandPalette", () => {
 
   it("navigates to /search when the user clicks the Search-all command", async () => {
     mockIssuesApi.list.mockResolvedValue([]);
-    const { root } = renderWithQueryClient(<CommandPalette />, container);
-
-    act(() => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }));
-    });
+    const { root } = renderWithQueryClient(
+      <CommandPalette open={true} onOpenChange={vi.fn()} />,
+      container,
+    );
 
     const input = container.querySelector('input[aria-label="Command search"]') as HTMLInputElement;
     act(() => {

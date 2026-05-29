@@ -21,6 +21,7 @@ export function BoardClaimPage() {
     queryKey: queryKeys.auth.session,
     queryFn: () => authApi.getSession(),
     retry: false,
+    staleTime: 5 * 60 * 1000,
   });
   const statusQuery = useQuery({
     queryKey: ["board-claim", token, code],

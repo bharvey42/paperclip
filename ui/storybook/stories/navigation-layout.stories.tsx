@@ -312,7 +312,7 @@ function NavigationLayoutStories() {
         </Section>
 
         <Section eyebrow="Command palette" title="Open command results and empty state">
-          <CommandPalette />
+          <CommandPalette open={true} onOpenChange={() => {}} />
           <div className="grid gap-5 xl:grid-cols-2">
             <CommandResultsSurface />
             <CommandEmptySurface />

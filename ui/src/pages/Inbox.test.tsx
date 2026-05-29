@@ -109,9 +109,9 @@ vi.mock("../context/GeneralSettingsContext", () => ({
 }));
 
 vi.mock("../hooks/useInboxBadge", () => ({
-  useDismissedInboxAlerts: () => ({ dismissed: new Set(), dismiss: vi.fn() }),
+  useDismissedInboxAlerts: (_companyId?: string | null) => ({ dismissed: new Set(), dismiss: vi.fn() }),
   useInboxDismissals: () => ({ dismissedAtByKey: new Map(), dismiss: vi.fn() }),
-  useReadInboxItems: () => ({
+  useReadInboxItems: (_companyId?: string | null) => ({
     readItems: new Set(),
     markRead: vi.fn(),
     markUnread: vi.fn(),

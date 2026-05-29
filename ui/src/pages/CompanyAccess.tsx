@@ -24,6 +24,7 @@ import { useCompany } from "@/context/CompanyContext";
 import { useToast } from "@/context/ToastContext";
 import { Link, Navigate } from "@/lib/router";
 import { queryKeys } from "@/lib/queryKeys";
+import { RequireCompany } from "../components/RequireCompany";
 import { usePluginSlots } from "@/plugins/slots";
 
 const reassignmentIssueStatuses = "backlog,todo,in_progress,in_review,blocked,failed,timed_out";
@@ -200,10 +201,6 @@ export function CompanyAccess() {
     setReassignmentTarget("__unassigned");
   }, [removingMember]);
 
-  if (!selectedCompanyId) {
-    return <div className="text-sm text-muted-foreground">Select a company to manage access.</div>;
-  }
-
   if (membersQuery.isLoading) {
     return <div className="text-sm text-muted-foreground">Loading company access…</div>;
   }
@@ -234,6 +231,7 @@ export function CompanyAccess() {
   const assignedIssues = assignedIssuesQuery.data ?? [];
 
   return (
+    <RequireCompany icon={Users} message="Select a company to manage access.">
     <div className="max-w-6xl space-y-8">
       <div className="space-y-3">
         <div className="flex items-center gap-2">
@@ -520,6 +518,7 @@ export function CompanyAccess() {
         </DialogContent>
       </Dialog>
     </div>
+    </RequireCompany>
   );
 }
 

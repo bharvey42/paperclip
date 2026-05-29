@@ -35,6 +35,7 @@ interface IssueRowProps {
   onMarkRead?: () => void;
   onArchive?: () => void;
   archiveDisabled?: boolean;
+  onPreNavigate?: () => void;
   className?: string;
 }
 
@@ -58,6 +59,7 @@ export function IssueRow({
   onMarkRead,
   onArchive,
   archiveDisabled,
+  onPreNavigate,
   className,
 }: IssueRowProps) {
   const issuePathId = issue.identifier ?? issue.id;
@@ -107,7 +109,10 @@ export function IssueRow({
       data-inbox-issue-link
       id={checklistRowId}
       aria-current={checklistCurrentStep ? "step" : undefined}
-      onClickCapture={() => rememberIssueDetailLocationState(issuePathId, detailState)}
+      onClickCapture={() => {
+        onPreNavigate?.();
+        rememberIssueDetailLocationState(issuePathId, detailState);
+      }}
       className={cn(
         "group flex items-start gap-2 border-b border-border py-2.5 pl-2 pr-3 text-sm no-underline text-inherit transition-colors last:border-b-0 sm:items-center sm:py-2 sm:pl-1",
         selected ? "hover:bg-transparent" : "hover:bg-accent/50",

@@ -1908,8 +1908,9 @@ export function issueRoutes(
       res.status(400).json({ error: "offset must be a non-negative integer" });
       return;
     }
-    if (sortField !== undefined && sortField !== "updated") {
-      res.status(400).json({ error: "sortField must be 'updated' when provided" });
+    const VALID_SORT_FIELDS = new Set(["updated", "created", "priority", "status", "title"]);
+    if (sortField !== undefined && !VALID_SORT_FIELDS.has(sortField)) {
+      res.status(400).json({ error: "sortField must be one of: updated, created, priority, status, title" });
       return;
     }
     if (sortDir !== undefined && sortDir !== "asc" && sortDir !== "desc") {
@@ -1948,7 +1949,7 @@ export function issueRoutes(
       q: req.query.q as string | undefined,
       limit,
       offset,
-      sortField: sortField === "updated" ? "updated" : undefined,
+      sortField: VALID_SORT_FIELDS.has(sortField ?? "") ? sortField as "updated" | "created" | "priority" | "status" | "title" : undefined,
       sortDir: sortDir === "asc" || sortDir === "desc" ? sortDir : undefined,
     });
     const issueIds = result.map((issue) => issue.id);

@@ -187,13 +187,12 @@ export function documentAnnotationService(db: Db) {
       input: CreateDocumentAnnotationThread,
       actor: ActorInput,
     ) => db.transaction(async (tx) => {
-      await tx.execute(sql`
-        select ${documents.id}
-        from ${issueDocuments}
-        inner join ${documents} on ${issueDocuments.documentId} = ${documents.id}
-        where ${and(eq(issueDocuments.issueId, issueId), eq(issueDocuments.key, key))}
-        for update of ${documents}
-      `);
+      await tx
+        .select({ id: documents.id })
+        .from(issueDocuments)
+        .innerJoin(documents, eq(issueDocuments.documentId, documents.id))
+        .where(and(eq(issueDocuments.issueId, issueId), eq(issueDocuments.key, key)))
+        .for("update", { of: [documents] });
       const doc = await getIssueDocument(issueId, key, tx);
       if (!doc) throw notFound("Document not found");
       if (

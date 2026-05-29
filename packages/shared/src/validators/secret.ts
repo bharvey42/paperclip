@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  SECRET_ACCESS_OUTCOMES,
   SECRET_BINDING_TARGET_TYPES,
   SECRET_MANAGED_MODES,
   SECRET_PROVIDER_CONFIG_STATUSES,
@@ -302,3 +303,5 @@ export const remoteSecretImportSchema = z.object({
 
 export type RemoteSecretImportSelection = z.infer<typeof remoteSecretImportSelectionSchema>;
 export type RemoteSecretImport = z.infer<typeof remoteSecretImportSchema>;
+
+export const secretAccessOutcomeSchema = z.enum(SECRET_ACCESS_OUTCOMES);

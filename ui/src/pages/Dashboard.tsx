@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/lib/router";
 import { useQuery } from "@tanstack/react-query";
 import { dashboardApi } from "../api/dashboard";
@@ -13,6 +13,7 @@ import { useDialogActions } from "../context/DialogContext";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
 import { queryKeys } from "../lib/queryKeys";
 import { MetricCard } from "../components/MetricCard";
+import { RequireCompany } from "../components/RequireCompany";
 import { EmptyState } from "../components/EmptyState";
 import { StatusIcon } from "../components/StatusIcon";
 
@@ -166,36 +167,32 @@ export function Dashboard() {
     return map;
   }, [issues]);
 
-  const agentName = (id: string | null) => {
+  const agentName = useCallback((id: string | null) => {
     if (!id || !agents) return null;
     return agents.find((a) => a.id === id)?.name ?? null;
-  };
-
-  if (!selectedCompanyId) {
-    if (companies.length === 0) {
-      return (
-        <EmptyState
-          icon={LayoutDashboard}
-          message="Welcome to Paperclip. Set up your first company and agent to get started."
-          action="Get Started"
-          onAction={openOnboarding}
-        />
-      );
-    }
-    return (
-      <EmptyState icon={LayoutDashboard} message="Create or select a company to view the dashboard." />
-    );
-  }
+  }, [agents]);
 
   if (isLoading) {
     return <PageSkeleton variant="dashboard" />;
   }
 
+  const fallback = companies.length === 0 ? (
+    <EmptyState
+      icon={LayoutDashboard}
+      message="Welcome to Paperclip. Set up your first company and agent to get started."
+      action="Get Started"
+      onAction={openOnboarding}
+    />
+  ) : (
+    <EmptyState icon={LayoutDashboard} message="Create or select a company to view the dashboard." />
+  );
+
   const hasNoAgents = agents !== undefined && agents.length === 0;
 
   return (
+    <RequireCompany fallback={fallback}>
     <div className="space-y-6">
-      {error && <p className="text-sm text-destructive">{error.message}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error.message}</p>}
 
       {hasNoAgents && (
         <div className="flex items-center justify-between gap-3 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 dark:border-amber-500/25 dark:bg-amber-950/60">
@@ -392,5 +389,6 @@ export function Dashboard() {
         </>
       )}
     </div>
+    </RequireCompany>
   );
 }

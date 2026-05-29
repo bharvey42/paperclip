@@ -6,6 +6,7 @@ import { ApiError } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { useBreadcrumbs } from "@/context/BreadcrumbContext";
 import { useCompany } from "@/context/CompanyContext";
+import { RequireCompany } from "../components/RequireCompany";
 import { useToast } from "@/context/ToastContext";
 import { Link } from "@/lib/router";
 import { queryKeys } from "@/lib/queryKeys";
@@ -187,10 +188,6 @@ export function CompanyInvites() {
     },
   });
 
-  if (!selectedCompanyId) {
-    return <div className="text-sm text-muted-foreground">Select a company to manage invites.</div>;
-  }
-
   if (invitesQuery.isLoading) {
     return <div className="text-sm text-muted-foreground">Loading invites…</div>;
   }
@@ -206,6 +203,7 @@ export function CompanyInvites() {
   }
 
   return (
+    <RequireCompany icon={MailPlus} message="Select a company to manage invites.">
     <div className="max-w-5xl space-y-8">
       <div className="space-y-3">
         <div className="flex items-center gap-2">
@@ -417,6 +415,7 @@ export function CompanyInvites() {
         )}
       </section>
     </div>
+    </RequireCompany>
   );
 }
 

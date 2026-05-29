@@ -35,9 +35,9 @@
     "dev": "tsx src/index.ts",
     "dev:watch": "cross-env PAPERCLIP_MIGRATION_PROMPT=never PAPERCLIP_MIGRATION_AUTO_APPLY=true tsx ./scripts/dev-watch.ts",
     "prepare:ui-dist": "bash ../scripts/prepare-server-ui-dist.sh",
-    "build": "tsc && mkdir -p dist/onboarding-assets && cp -R src/onboarding-assets/. dist/onboarding-assets/",
-    "prepack": "pnpm run prepare:ui-dist",
-    "postpack": "rm -rf ui-dist",
+    "build": "tsc && node -e \"require('fs').mkdirSync('dist/onboarding-assets',{recursive:true})\" && node -e \"require('fs').cpSync('src/onboarding-assets','dist/onboarding-assets',{recursive:true})\"",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "postpack": "node -e \"require('fs').rmSync('ui-dist',{recursive:true,force:true})\"",
     "clean": "rm -rf dist",
     "start": "node dist/index.js",
     "typecheck": "pnpm --filter @paperclipai/plugin-sdk ensure-build-deps && tsc --noEmit"

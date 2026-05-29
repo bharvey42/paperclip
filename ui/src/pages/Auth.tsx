@@ -20,14 +20,16 @@ export function AuthPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const nextPath = useMemo(
-    () => searchParams.get("next") || getRememberedInvitePath() || "/",
-    [searchParams],
-  );
+  const nextPath = useMemo(() => {
+    const nextParam = searchParams.get("next");
+    const safeNext = nextParam && nextParam.startsWith("/") && !nextParam.includes("://") && !nextParam.startsWith("//") ? nextParam : null;
+    return safeNext || getRememberedInvitePath() || "/";
+  }, [searchParams]);
   const { data: session, isLoading: isSessionLoading } = useQuery({
     queryKey: queryKeys.auth.session,
     queryFn: () => authApi.getSession(),
     retry: false,
+    staleTime: 5 * 60 * 1000,
   });
 
   useEffect(() => {
@@ -39,18 +41,19 @@ export function AuthPage() {
   const mutation = useMutation({
     mutationFn: async () => {
       if (mode === "sign_in") {
-        await authApi.signInEmail({ email: email.trim(), password });
-        return;
+        return authApi.signInEmail({ email: email.trim(), password });
       }
-      await authApi.signUpEmail({
+      return authApi.signUpEmail({
         name: name.trim(),
         email: email.trim(),
         password,
       });
     },
-    onSuccess: async () => {
+    onSuccess: async (session) => {
       setError(null);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.auth.session });
+      if (session) {
+        queryClient.setQueryData(queryKeys.auth.session, session);
+      }
       await queryClient.invalidateQueries({ queryKey: queryKeys.companies.all });
       navigate(nextPath, { replace: true });
     },

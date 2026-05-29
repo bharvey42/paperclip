@@ -38,5 +38,8 @@ export const budgetIncidents = pgTable(
       table.windowStart,
       table.thresholdType,
     ).where(sql`${table.status} <> 'dismissed'`),
+    policyWindowThresholdUnique: uniqueIndex(
+      "budget_incidents_policy_window_threshold_unique_idx",
+    ).on(table.policyId, table.windowStart, table.thresholdType),
   }),
 );

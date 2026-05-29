@@ -1,5 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { Db } from "@paperclipai/db";
 import {
   authUsers,
@@ -257,9 +257,11 @@ export function boardAuthService(db: Db) {
   async function approveCliAuthChallenge(id: string, token: string, userId: string) {
     const access = await resolveBoardAccess(userId);
     return db.transaction(async (tx) => {
-      await tx.execute(
-        sql`select ${cliAuthChallenges.id} from ${cliAuthChallenges} where ${cliAuthChallenges.id} = ${id} for update`,
-      );
+      await tx
+        .select({ id: cliAuthChallenges.id })
+        .from(cliAuthChallenges)
+        .where(eq(cliAuthChallenges.id, id))
+        .for("update");
 
       const challenge = await tx
         .select()

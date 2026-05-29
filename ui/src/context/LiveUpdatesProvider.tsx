@@ -939,6 +939,7 @@ export function LiveUpdatesProvider({ children }: { children: ReactNode }) {
     queryKey: queryKeys.auth.session,
     queryFn: () => authApi.getSession(),
     retry: false,
+    staleTime: 5 * 60 * 1000,
   });
   const currentUserId = session?.user?.id ?? session?.session?.userId ?? null;
   const socketAuthKey = session?.session?.id ?? currentUserId ?? "signed_out";

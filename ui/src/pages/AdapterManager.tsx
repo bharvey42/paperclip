@@ -116,6 +116,7 @@ function AdapterRow({
               size="icon-sm"
               className="h-8 w-8"
               title="Reinstall adapter (pull latest from npm)"
+              aria-label="Reinstall adapter"
               disabled={isReinstalling}
               onClick={() => onReinstall(adapter.type)}
             >
@@ -128,6 +129,7 @@ function AdapterRow({
               size="icon-sm"
               className="h-8 w-8"
               title="Reload adapter (hot-swap)"
+              aria-label="Reload adapter"
               disabled={isReloading}
               onClick={() => onReload(adapter.type)}
             >
@@ -141,6 +143,7 @@ function AdapterRow({
             title={adapter.disabled
               ? (toggleTitleEnabled ?? "Show in agent menus")
               : (toggleTitleDisabled ?? "Hide from agent menus")}
+            aria-label={adapter.disabled ? "Show adapter" : "Hide adapter"}
             disabled={isToggling}
             onClick={() => onToggle(adapter.type, !adapter.disabled)}
           >
@@ -152,6 +155,7 @@ function AdapterRow({
               size="icon-sm"
               className="h-8 w-8 text-destructive hover:text-destructive"
               title="Remove adapter"
+              aria-label="Remove adapter"
               onClick={() => onRemove(adapter.type)}
             >
               <Trash2 className="h-4 w-4" />

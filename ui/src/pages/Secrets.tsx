@@ -50,6 +50,7 @@ import {
 } from "../api/secrets";
 import { ApiError } from "../api/client";
 import { queryKeys } from "../lib/queryKeys";
+import { RequireCompany } from "../components/RequireCompany";
 import { EmptyState } from "../components/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -818,13 +819,8 @@ export function Secrets() {
     }));
   }
 
-  if (!selectedCompanyId) {
-    return (
-      <div className="p-6 text-sm text-muted-foreground">Select a company to manage secrets.</div>
-    );
-  }
-
   return (
+    <RequireCompany icon={KeyRound} message="Select a company to manage secrets.">
     <div className="flex h-full min-h-0 flex-col gap-4">
       <div className="flex items-center gap-2">
         <KeyRound className="h-5 w-5 text-muted-foreground" />
@@ -1629,6 +1625,7 @@ export function Secrets() {
         </DialogContent>
       </Dialog>
     </div>
+    </RequireCompany>
   );
 }
 
@@ -1685,6 +1682,7 @@ function SecretsFiltersPopover({
         <Button
           variant="outline"
           size="icon"
+          aria-label="Filter secrets"
           className={cn("relative h-8 w-8 shrink-0", activeFilterCount > 0 && "text-blue-600 dark:text-blue-400")}
           title={activeFilterCount > 0 ? `Filters: ${activeFilterCount}` : "Filter"}
         >

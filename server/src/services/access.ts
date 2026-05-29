@@ -171,15 +171,18 @@ export function accessService(db: Db) {
     grantedByUserId: string | null,
   ) {
     return db.transaction(async (tx) => {
-      await tx.execute(sql`
-        select ${companyMemberships.id}
-        from ${companyMemberships}
-        where ${companyMemberships.companyId} = ${companyId}
-          and ${companyMemberships.principalType} = 'user'
-          and ${companyMemberships.status} = 'active'
-          and ${companyMemberships.membershipRole} = 'owner'
-        for update
-      `);
+      await tx
+        .select({ id: companyMemberships.id })
+        .from(companyMemberships)
+        .where(
+          and(
+            eq(companyMemberships.companyId, companyId),
+            eq(companyMemberships.principalType, "user"),
+            eq(companyMemberships.status, "active"),
+            eq(companyMemberships.membershipRole, "owner"),
+          ),
+        )
+        .for("update");
 
       const existing = await tx
         .select()
@@ -334,15 +337,18 @@ export function accessService(db: Db) {
 
   async function archiveMember(companyId: string, memberId: string, input: MemberArchiveInput = {}) {
     return db.transaction(async (tx) => {
-      await tx.execute(sql`
-        select ${companyMemberships.id}
-        from ${companyMemberships}
-        where ${companyMemberships.companyId} = ${companyId}
-          and ${companyMemberships.principalType} = 'user'
-          and ${companyMemberships.status} = 'active'
-          and ${companyMemberships.membershipRole} = 'owner'
-        for update
-      `);
+      await tx
+        .select({ id: companyMemberships.id })
+        .from(companyMemberships)
+        .where(
+          and(
+            eq(companyMemberships.companyId, companyId),
+            eq(companyMemberships.principalType, "user"),
+            eq(companyMemberships.status, "active"),
+            eq(companyMemberships.membershipRole, "owner"),
+          ),
+        )
+        .for("update");
 
       const existing = await tx
         .select()
@@ -736,15 +742,18 @@ export function accessService(db: Db) {
     },
   ) {
     return db.transaction(async (tx) => {
-      await tx.execute(sql`
-        select ${companyMemberships.id}
-        from ${companyMemberships}
-        where ${companyMemberships.companyId} = ${companyId}
-          and ${companyMemberships.principalType} = 'user'
-          and ${companyMemberships.status} = 'active'
-          and ${companyMemberships.membershipRole} = 'owner'
-        for update
-      `);
+      await tx
+        .select({ id: companyMemberships.id })
+        .from(companyMemberships)
+        .where(
+          and(
+            eq(companyMemberships.companyId, companyId),
+            eq(companyMemberships.principalType, "user"),
+            eq(companyMemberships.status, "active"),
+            eq(companyMemberships.membershipRole, "owner"),
+          ),
+        )
+        .for("update");
 
       const existing = await tx
         .select()

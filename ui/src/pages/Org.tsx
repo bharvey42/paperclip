@@ -6,6 +6,7 @@ import { useCompany } from "../context/CompanyContext";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
 import { queryKeys } from "../lib/queryKeys";
 import { StatusBadge } from "../components/StatusBadge";
+import { RequireCompany } from "../components/RequireCompany";
 import { EmptyState } from "../components/EmptyState";
 import { PageSkeleton } from "../components/PageSkeleton";
 import { ChevronRight, GitBranch } from "lucide-react";
@@ -103,15 +104,12 @@ export function Org() {
     enabled: !!selectedCompanyId,
   });
 
-  if (!selectedCompanyId) {
-    return <EmptyState icon={GitBranch} message="Select a company to view org chart." />;
-  }
-
   if (isLoading) {
     return <PageSkeleton variant="list" />;
   }
 
   return (
+    <RequireCompany icon={GitBranch} message="Select a company to view org chart.">
     <div className="space-y-4">
       {error && <p className="text-sm text-destructive">{error.message}</p>}
 
@@ -128,5 +126,6 @@ export function Org() {
         </div>
       )}
     </div>
+    </RequireCompany>
   );
 }

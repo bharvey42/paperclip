@@ -6,6 +6,7 @@ import { useDialogActions } from "../context/DialogContext";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
 import { queryKeys } from "../lib/queryKeys";
 import { GoalTree } from "../components/GoalTree";
+import { RequireCompany } from "../components/RequireCompany";
 import { EmptyState } from "../components/EmptyState";
 import { PageSkeleton } from "../components/PageSkeleton";
 import { Button } from "@/components/ui/button";
@@ -26,15 +27,12 @@ export function Goals() {
     enabled: !!selectedCompanyId,
   });
 
-  if (!selectedCompanyId) {
-    return <EmptyState icon={Target} message="Select a company to view goals." />;
-  }
-
   if (isLoading) {
     return <PageSkeleton variant="list" />;
   }
 
   return (
+    <RequireCompany icon={Target} message="Select a company to view goals.">
     <div className="space-y-4">
       {error && <p className="text-sm text-destructive">{error.message}</p>}
 
@@ -59,5 +57,6 @@ export function Goals() {
         </>
       )}
     </div>
+    </RequireCompany>
   );
 }

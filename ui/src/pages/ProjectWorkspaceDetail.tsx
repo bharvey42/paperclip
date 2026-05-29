@@ -548,6 +548,7 @@ export function ProjectWorkspaceDetail() {
               <div className="grid gap-4 md:grid-cols-2">
                 <Field label="Repo URL">
                   <input
+                    type="url"
                     className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none"
                     value={form.repoUrl}
                     onChange={(event) => setForm((current) => current ? { ...current, repoUrl: event.target.value } : current)}

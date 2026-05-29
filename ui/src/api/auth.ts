@@ -88,41 +88,47 @@ async function authPatch<T>(path: string, body: Record<string, unknown>, parse: 
   return parse(payload);
 }
 
+async function getSession(): Promise<AuthSession | null> {
+  const res = await fetch("/api/auth/get-session", {
+    credentials: "include",
+    headers: { Accept: "application/json" },
+  });
+  if (res.status === 401) return null;
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error(`Failed to load session (${res.status})`);
+  }
+  const direct = toSession(payload);
+  if (direct) return direct;
+  const nested = payload && typeof payload === "object" ? toSession((payload as Record<string, unknown>).data) : null;
+  return nested;
+}
+
+async function getProfile(): Promise<CurrentUserProfile> {
+  const res = await fetch("/api/auth/profile", {
+    credentials: "include",
+    headers: { Accept: "application/json" },
+  });
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error((payload as { error?: string } | null)?.error ?? `Failed to load profile (${res.status})`);
+  }
+  return currentUserProfileSchema.parse(payload);
+}
+
 export const authApi = {
-  getSession: async (): Promise<AuthSession | null> => {
-    const res = await fetch("/api/auth/get-session", {
-      credentials: "include",
-      headers: { Accept: "application/json" },
-    });
-    if (res.status === 401) return null;
-    const payload = await res.json().catch(() => null);
-    if (!res.ok) {
-      throw new Error(`Failed to load session (${res.status})`);
-    }
-    const direct = toSession(payload);
-    if (direct) return direct;
-    const nested = payload && typeof payload === "object" ? toSession((payload as Record<string, unknown>).data) : null;
-    return nested;
-  },
+  getSession,
 
-  signInEmail: async (input: { email: string; password: string }) => {
+  getProfile,
+
+  signInEmail: async (input: { email: string; password: string }): Promise<AuthSession | null> => {
     await authPost("/sign-in/email", input);
+    return getSession();
   },
 
-  signUpEmail: async (input: { name: string; email: string; password: string }) => {
+  signUpEmail: async (input: { name: string; email: string; password: string }): Promise<AuthSession | null> => {
     await authPost("/sign-up/email", input);
-  },
-
-  getProfile: async (): Promise<CurrentUserProfile> => {
-    const res = await fetch("/api/auth/profile", {
-      credentials: "include",
-      headers: { Accept: "application/json" },
-    });
-    const payload = await res.json().catch(() => null);
-    if (!res.ok) {
-      throw new Error((payload as { error?: string } | null)?.error ?? `Failed to load profile (${res.status})`);
-    }
-    return currentUserProfileSchema.parse(payload);
+    return getSession();
   },
 
   updateProfile: async (input: UpdateCurrentUserProfile): Promise<CurrentUserProfile> =>

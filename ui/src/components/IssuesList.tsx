@@ -414,6 +414,7 @@ interface IssuesListProps {
   issueBadgeById?: Map<string, string>;
   onLoadMoreIssues?: () => void;
   onSearchChange?: (search: string) => void;
+  onSortChange?: (field: string, dir: "asc" | "desc") => void;
   onUpdateIssue: (id: string, data: Record<string, unknown>) => void;
 }
 
@@ -621,6 +622,7 @@ export function IssuesList({
   issueBadgeById,
   onLoadMoreIssues,
   onSearchChange,
+  onSortChange,
   onUpdateIssue,
 }: IssuesListProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -1504,9 +1506,12 @@ export function IssuesList({
                       }`}
                       onClick={() => {
                         if (viewState.sortField === field) {
-                          updateView({ sortDir: viewState.sortDir === "asc" ? "desc" : "asc" });
+                          const nextDir = viewState.sortDir === "asc" ? "desc" : "asc";
+                          updateView({ sortDir: nextDir });
+                          onSortChange?.(field, nextDir);
                         } else {
                           updateView({ sortField: field, sortDir: "asc" });
+                          onSortChange?.(field, "asc");
                         }
                       }}
                     >

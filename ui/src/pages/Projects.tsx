@@ -9,6 +9,7 @@ import { queryKeys } from "../lib/queryKeys";
 import { EntityRow } from "../components/EntityRow";
 import { StatusBadge } from "../components/StatusBadge";
 import { MembershipAction } from "../components/MembershipAction";
+import { RequireCompany } from "../components/RequireCompany";
 import { EmptyState } from "../components/EmptyState";
 import { PageSkeleton } from "../components/PageSkeleton";
 import { formatDate, projectUrl } from "../lib/utils";
@@ -114,15 +115,12 @@ export function Projects() {
   }, [membershipsQuery.data, sortedProjects]);
   const sortLabel = PROJECT_SORT_OPTIONS.find((option) => option.field === sortField)?.label ?? "Name";
 
-  if (!selectedCompanyId) {
-    return <EmptyState icon={Hexagon} message="Select a company to view projects." />;
-  }
-
   if (isLoading) {
     return <PageSkeleton variant="list" />;
   }
 
   return (
+    <RequireCompany icon={Hexagon} message="Select a company to view projects.">
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <Popover>
@@ -249,5 +247,6 @@ export function Projects() {
         </div>
       )}
     </div>
+    </RequireCompany>
   );
 }

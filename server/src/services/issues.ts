@@ -239,7 +239,7 @@ export interface IssueFilters {
   q?: string;
   limit?: number;
   offset?: number;
-  sortField?: "updated";
+  sortField?: "updated" | "created" | "priority" | "status" | "title";
   sortDir?: "asc" | "desc";
 }
 
@@ -812,15 +812,45 @@ function issueListOrderBy(
   },
 ) {
   const canonicalLastActivityAt = issueCanonicalLastActivityAtExpr(companyId);
+  const idOrder = (sortDir === "asc" ? asc : desc)(issues.id);
+
   if (sortField === "updated") {
     const activityOrder = sortDir === "asc"
       ? asc(canonicalLastActivityAt)
       : desc(canonicalLastActivityAt);
     const updatedOrder = sortDir === "asc" ? asc(issues.updatedAt) : desc(issues.updatedAt);
-    const idOrder = sortDir === "asc" ? asc(issues.id) : desc(issues.id);
     return hasSearch
       ? [asc(searchOrder), activityOrder, updatedOrder, idOrder]
       : [activityOrder, updatedOrder, idOrder];
+  }
+
+  if (sortField === "created") {
+    const createdOrder = sortDir === "asc" ? asc(issues.createdAt) : desc(issues.createdAt);
+    return hasSearch
+      ? [asc(searchOrder), createdOrder, idOrder]
+      : [createdOrder, idOrder];
+  }
+
+  if (sortField === "priority") {
+    const priorityOrderBy = sortDir === "asc" ? asc(priorityOrder) : desc(priorityOrder);
+    return hasSearch
+      ? [asc(searchOrder), priorityOrderBy, idOrder]
+      : [priorityOrderBy, idOrder];
+  }
+
+  if (sortField === "status") {
+    const statusOrder = sql`CASE ${issues.status} WHEN 'backlog' THEN 0 WHEN 'todo' THEN 1 WHEN 'in_progress' THEN 2 WHEN 'in_review' THEN 3 WHEN 'done' THEN 4 WHEN 'blocked' THEN 5 WHEN 'cancelled' THEN 6 ELSE 7 END`;
+    const statusOrderBy = sortDir === "asc" ? asc(statusOrder) : desc(statusOrder);
+    return hasSearch
+      ? [asc(searchOrder), statusOrderBy, idOrder]
+      : [statusOrderBy, idOrder];
+  }
+
+  if (sortField === "title") {
+    const titleOrder = sortDir === "asc" ? asc(issues.title) : desc(issues.title);
+    return hasSearch
+      ? [asc(searchOrder), titleOrder, idOrder]
+      : [titleOrder, idOrder];
   }
 
   return [
@@ -3269,12 +3299,12 @@ export function issueService(db: Db) {
 
     if (deduped.length > 0) {
       const lockedIssueIds = [issueId, ...deduped].sort();
-      await dbOrTx.execute(
-        sql`SELECT ${issues.id} FROM ${issues}
-            WHERE ${and(eq(issues.companyId, companyId), inArray(issues.id, lockedIssueIds))}
-            ORDER BY ${issues.id}
-            FOR UPDATE`,
-      );
+      await dbOrTx
+        .select({ id: issues.id })
+        .from(issues)
+        .where(and(eq(issues.companyId, companyId), inArray(issues.id, lockedIssueIds)))
+        .orderBy(issues.id)
+        .for("update");
       const relatedIssues = await dbOrTx
         .select({ id: issues.id })
         .from(issues)
@@ -3394,9 +3424,11 @@ export function issueService(db: Db) {
 
   async function clearExecutionRunIfTerminal(issueId: string): Promise<boolean> {
     return db.transaction(async (tx) => {
-      await tx.execute(
-        sql`select ${issues.id} from ${issues} where ${issues.id} = ${issueId} for update`,
-      );
+      await tx
+        .select({ id: issues.id })
+        .from(issues)
+        .where(eq(issues.id, issueId))
+        .for("update");
       const issue = await tx
         .select({ executionRunId: issues.executionRunId })
         .from(issues)
@@ -3404,9 +3436,11 @@ export function issueService(db: Db) {
         .then((rows) => rows[0] ?? null);
       if (!issue?.executionRunId) return false;
 
-      await tx.execute(
-        sql`select ${heartbeatRuns.id} from ${heartbeatRuns} where ${heartbeatRuns.id} = ${issue.executionRunId} for update`,
-      );
+      await tx
+        .select({ id: heartbeatRuns.id })
+        .from(heartbeatRuns)
+        .where(eq(heartbeatRuns.id, issue.executionRunId))
+        .for("update");
       const run = await tx
         .select({ status: heartbeatRuns.status })
         .from(heartbeatRuns)
@@ -4937,9 +4971,11 @@ export function issueService(db: Db) {
 
     adminForceRelease: async (id: string, options: { clearAssignee?: boolean } = {}) =>
       db.transaction(async (tx) => {
-        await tx.execute(
-          sql`select ${issues.id} from ${issues} where ${issues.id} = ${id} for update`,
-        );
+        await tx
+          .select({ id: issues.id })
+          .from(issues)
+          .where(eq(issues.id, id))
+          .for("update");
         const existing = await tx
           .select({
             id: issues.id,

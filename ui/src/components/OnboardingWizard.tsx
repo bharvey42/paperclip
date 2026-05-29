@@ -1069,6 +1069,7 @@ export function OnboardingWizard() {
                           : "Webhook URL"}
                       </label>
                       <input
+                        type="url"
                         className="w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm font-mono outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground/50"
                         placeholder={
                           adapterType === "openclaw_gateway"

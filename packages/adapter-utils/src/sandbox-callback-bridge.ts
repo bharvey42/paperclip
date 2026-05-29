@@ -5,6 +5,7 @@ import path from "node:path";
 
 import type { CommandManagedRuntimeRunner } from "./command-managed-runtime.js";
 import { preferredShellForSandbox, shellCommandArgs } from "./sandbox-shell.js";
+import { shellQuote } from "./shell-quote.js";
 import type { RunProcessResult } from "./server-utils.js";
 
 const DEFAULT_BRIDGE_TOKEN_BYTES = 24;
@@ -169,10 +170,6 @@ export interface StartedSandboxCallbackBridgeServer {
   pid: number;
   directories: SandboxCallbackBridgeDirectories;
   stop(): Promise<void>;
-}
-
-function shellQuote(value: string) {
-  return `'${value.replace(/'/g, `'"'"'`)}'`;
 }
 
 function normalizeMethod(value: string | null | undefined): string {

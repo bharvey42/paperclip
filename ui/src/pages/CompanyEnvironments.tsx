@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { JsonSchemaForm, getDefaultValues, validateJsonSchemaForm } from "@/components/JsonSchemaForm";
 import { useBreadcrumbs } from "@/context/BreadcrumbContext";
 import { useCompany } from "@/context/CompanyContext";
+import { RequireCompany } from "../components/RequireCompany";
 import { useToast } from "@/context/ToastContext";
 import { queryKeys } from "@/lib/queryKeys";
 import {
@@ -396,10 +397,6 @@ export function CompanyEnvironments() {
       environmentForm.sandboxProvider !== "fake" &&
       Object.keys(sandboxConfigErrors).length === 0);
 
-  if (!selectedCompanyId) {
-    return <div className="text-sm text-muted-foreground">Select a company to manage environments.</div>;
-  }
-
   if (!environmentsEnabled) {
     return (
       <div className="max-w-3xl space-y-4">
@@ -415,6 +412,7 @@ export function CompanyEnvironments() {
   }
 
   return (
+    <RequireCompany icon={Settings} message="Select a company to manage environments.">
     <div className="max-w-5xl space-y-6" data-testid="company-settings-environments-section">
       <div className="space-y-2">
         <div className="flex items-center gap-2">
@@ -810,5 +808,6 @@ export function CompanyEnvironments() {
         </div>
       </div>
     </div>
+    </RequireCompany>
   );
 }

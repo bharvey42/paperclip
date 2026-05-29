@@ -6,6 +6,7 @@ export interface CompanySearchParams {
   scope?: CompanySearchScope;
   limit?: number;
   offset?: number;
+  signal?: AbortSignal;
 }
 
 export const searchApi = {
@@ -18,6 +19,7 @@ export const searchApi = {
     const qs = search.toString();
     return api.get<CompanySearchResponse>(
       `/companies/${companyId}/search${qs ? `?${qs}` : ""}`,
+      params.signal,
     );
   },
 };

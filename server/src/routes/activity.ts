@@ -42,6 +42,7 @@ export function activityRoutes(db: Db) {
       entityType: req.query.entityType as string | undefined,
       entityId: req.query.entityId as string | undefined,
       limit: normalizeActivityLimit(Number(req.query.limit)),
+      offset: Number(req.query.offset) || undefined,
     };
     const result = await svc.list(filters);
     res.json(result);
@@ -51,6 +52,26 @@ export function activityRoutes(db: Db) {
     assertBoard(req);
     const companyId = req.params.companyId as string;
     assertCompanyAccess(req, companyId);
+
+    const actorType = req.body.actorType;
+    const actorId = req.body.actorId;
+
+    if (actorType === "user") {
+      const expectedId = req.actor.userId ?? "board";
+      if (actorId !== expectedId) {
+        res.status(400).json({ error: "actorId must match your user ID when actorType is 'user'" });
+        return;
+      }
+    } else if (actorType === "agent") {
+      if (!req.actor.agentId || actorId !== req.actor.agentId) {
+        res.status(400).json({ error: "Cannot create agent-typed activity entries as a board user" });
+        return;
+      }
+    } else {
+      res.status(400).json({ error: "actorType must be 'user' or 'agent' for manual activity entries" });
+      return;
+    }
+
     const event = await svc.create({
       companyId,
       ...req.body,
