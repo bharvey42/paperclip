@@ -1,2 +1,3 @@
 DROP INDEX "activity_log_company_created_idx";--> statement-breakpoint
+-- paperclip:migration-safety-ignore large-create-index-not-concurrently: Drizzle migrations run transactionally, so CONCURRENTLY is unavailable; this replaces the existing ascending index with a descending one for the same forward-only audit feed.
 CREATE INDEX "activity_log_company_created_idx" ON "activity_log" USING btree ("company_id","created_at" DESC NULLS LAST);

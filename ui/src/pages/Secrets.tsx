@@ -1601,7 +1601,7 @@ export function Secrets() {
                                 <span> · {row.secret.managedMode === "external_reference" ? "linked" : "managed"}</span>
                               </span>
                             ) : (
-                              <CoverageInline companyId={selectedCompanyId} definitionId={row.definition.id} compact />
+                              <CoverageInline companyId={selectedCompanyId!} definitionId={row.definition.id} compact />
                             )}
                           </div>
                           <div role="cell">
@@ -1660,7 +1660,7 @@ export function Secrets() {
                             <>
                               <UserSecretChip label="Each user" />
                               <StatusBadge status={status} />
-                              <CoverageInline companyId={selectedCompanyId} definitionId={row.definition.id} compact />
+                              <CoverageInline companyId={selectedCompanyId!} definitionId={row.definition.id} compact />
                             </>
                           )}
                         </div>
@@ -1689,7 +1689,7 @@ export function Secrets() {
           value="my-secrets"
           className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden"
         >
-          <MyUserSecretsTab companyId={selectedCompanyId} />
+          <MyUserSecretsTab companyId={selectedCompanyId!} />
         </TabsContent>
         <TabsContent value="vaults" className="min-h-0 flex-1 overflow-y-auto">
           <ProviderVaultsTab
@@ -1845,7 +1845,7 @@ export function Secrets() {
                     <SecretEventsTab
                       loading={eventsQuery.isPending}
                       events={eventsQuery.data ?? []}
-                      companyId={selectedCompanyId}
+                      companyId={selectedCompanyId!}
                     />
                   </TabsContent>
                 </div>
@@ -1881,7 +1881,7 @@ export function Secrets() {
                 <div className="flex flex-wrap gap-1.5">
                   <UserSecretChip label="Each user" />
                   <MetaChip>
-                    <CoverageInline companyId={selectedCompanyId} definitionId={selectedDefinition.id} compact />
+                    <CoverageInline companyId={selectedCompanyId!} definitionId={selectedDefinition.id} compact />
                   </MetaChip>
                 </div>
               </SheetHeader>
@@ -1965,14 +1965,14 @@ export function Secrets() {
                 <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3">
                   <TabsContent value="details">
                     <UserSecretDetailsTab
-                      companyId={selectedCompanyId}
+                      companyId={selectedCompanyId!}
                       definition={selectedDefinition}
                       onViewCoverage={() => setSecretDetailTab("coverage")}
                     />
                   </TabsContent>
                   <TabsContent value="coverage">
                     <UserSecretCoverageTab
-                      companyId={selectedCompanyId}
+                      companyId={selectedCompanyId!}
                       definitionId={selectedDefinition.id}
                     />
                   </TabsContent>
@@ -2608,7 +2608,7 @@ export function Secrets() {
       </Dialog>
 
       <SetMyUserSecretDialog
-        companyId={selectedCompanyId}
+        companyId={selectedCompanyId!}
         definition={setMyValueFor?.definition ?? null}
         existingSecret={setMyValueFor?.secret ?? null}
         open={setMyValueFor !== null}

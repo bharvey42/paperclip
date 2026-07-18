@@ -85,7 +85,7 @@ export function usePaperclipIssueRuntime({
         await onCancelRef.current?.();
       },
     } : {}),
-  }), [messages, isRunning, onSend, onCancel]);
+  }), [messages, isRunning, !!onCancel]);
 
   return useExternalStoreRuntime(adapter);
 }

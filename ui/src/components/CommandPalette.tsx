@@ -313,7 +313,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
           {onIssueDetail && fileViewerEnabled && (
             <CommandItem
               onSelect={() => {
-                setOpen(false);
+                onOpenChange(false);
                 window.dispatchEvent(new CustomEvent("paperclip:open-file-viewer"));
               }}
             >

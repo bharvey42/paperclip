@@ -250,11 +250,7 @@ describe("CommandPalette", () => {
 
   it("hides the issue file viewer command by default", async () => {
     locationState.location.pathname = "/issues/PAP-1";
-    const { root } = renderWithQueryClient(<CommandPalette />, container);
-
-    act(() => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }));
-    });
+    const { root } = renderWithQueryClient(<CommandPalette open={true} onOpenChange={vi.fn()} />, container);
 
     await waitForAssertion(() => {
       expect(container.textContent).toContain("Create new task");
@@ -272,7 +268,7 @@ describe("CommandPalette", () => {
       enableExperimentalFileViewer: true,
     });
     const { root } = renderWithQueryClient(
-      <CommandPalette />,
+      <CommandPalette open={true} onOpenChange={vi.fn()} />,
       container,
       (queryClient) => {
         queryClient.setQueryData(queryKeys.instance.experimentalSettings, {
@@ -280,10 +276,6 @@ describe("CommandPalette", () => {
         });
       },
     );
-
-    act(() => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }));
-    });
 
     await waitForAssertion(() => {
       expect(container.textContent).toContain("Open file in this issue");
@@ -341,18 +333,18 @@ describe("CommandPalette", () => {
       Promise.resolve(opts?.q ? [{ id: "i1", identifier: "ENG-9", title: "Fix login" }] : []),
     );
 
-    const { root } = renderWithQueryClient(<CommandPalette />, container, (queryClient) => {
-      // Seed the caches so the already-loaded data is available synchronously —
-      // this harness's flush model doesn't reliably propagate fresh async fetches.
-      queryClient.setQueryData(queryKeys.projects.list("company-1"), projects);
-      queryClient.setQueryData(queryKeys.issues.search("company-1", "mob", undefined, 10), [
-        { id: "i1", identifier: "ENG-9", title: "Fix login" },
-      ]);
-    });
-
-    act(() => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }));
-    });
+    const { root } = renderWithQueryClient(
+      <CommandPalette open={true} onOpenChange={vi.fn()} />,
+      container,
+      (queryClient) => {
+        // Seed the caches so the already-loaded data is available synchronously —
+        // this harness's flush model doesn't reliably propagate fresh async fetches.
+        queryClient.setQueryData(queryKeys.projects.list("company-1"), projects);
+        queryClient.setQueryData(queryKeys.issues.search("company-1", "mob", undefined, 10), [
+          { id: "i1", identifier: "ENG-9", title: "Fix login" },
+        ]);
+      },
+    );
 
     const input = container.querySelector('input[aria-label="Command search"]') as HTMLInputElement;
     act(() => {
@@ -428,11 +420,7 @@ describe("CommandPalette", () => {
   });
 
   it("renders quick-filter chips and inserts them into the palette query", async () => {
-    const { root } = renderWithQueryClient(<CommandPalette />, container);
-
-    act(() => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }));
-    });
+    const { root } = renderWithQueryClient(<CommandPalette open={true} onOpenChange={vi.fn()} />, container);
 
     await waitForAssertion(() => {
       const chips = Array.from(container.querySelectorAll('button[data-testid="command-filter-chip"]'));
@@ -461,11 +449,7 @@ describe("CommandPalette", () => {
 
   it("parses operators for lightweight issue search but keeps filters for command-enter handoff", async () => {
     mockIssuesApi.list.mockResolvedValue([]);
-    const { root } = renderWithQueryClient(<CommandPalette />, container);
-
-    act(() => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }));
-    });
+    const { root } = renderWithQueryClient(<CommandPalette open={true} onOpenChange={vi.fn()} />, container);
 
     const input = container.querySelector('input[aria-label="Command search"]') as HTMLInputElement;
     act(() => {

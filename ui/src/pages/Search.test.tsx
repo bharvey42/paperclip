@@ -246,6 +246,7 @@ describe("Search page", () => {
 
     await waitForAssertion(() => {
       expect(searchApiMock.search).toHaveBeenCalledWith("company-1", {
+        signal: expect.any(AbortSignal),
         q: "auth flake",
         scope: "all",
         limit: 20,
@@ -322,6 +323,7 @@ describe("Search page", () => {
 
     await waitForAssertion(() => {
       expect(searchApiMock.search).toHaveBeenCalledWith("company-1", {
+        signal: expect.any(AbortSignal),
         q: "launch brief",
         scope: "artifacts",
         limit: 20,
@@ -515,6 +517,7 @@ describe("Search page", () => {
 
     await waitForAssertion(() => {
       expect(searchApiMock.search).toHaveBeenCalledWith("company-1", {
+        signal: expect.any(AbortSignal),
         q: "deflake",
         scope: "all",
         limit: 20,
@@ -654,6 +657,7 @@ describe("Search page", () => {
 
     await waitForAssertion(() => {
       expect(searchApiMock.search).toHaveBeenCalledWith("company-1", {
+        signal: expect.any(AbortSignal),
         q: "auth",
         scope: "all",
         limit: 20,
@@ -708,6 +712,7 @@ describe("Search page", () => {
 
     await waitForAssertion(() => {
       expect(searchApiMock.search).toHaveBeenCalledWith("company-1", {
+        signal: expect.any(AbortSignal),
         q: "auth",
         scope: "all",
         limit: 20,
@@ -739,6 +744,7 @@ describe("Search page", () => {
     await new Promise((resolve) => setTimeout(resolve, 350));
     await waitForAssertion(() => {
       expect(searchApiMock.search).toHaveBeenCalledWith("company-1", {
+        signal: expect.any(AbortSignal),
         q: "auth",
         scope: "all",
         limit: 20,
@@ -755,7 +761,7 @@ describe("Search page", () => {
     await new Promise((resolve) => setTimeout(resolve, 350));
     await waitForAssertion(() => {
       const lastCall = searchApiMock.search.mock.calls.at(-1);
-      expect(lastCall?.[1]).toEqual({ q: "auth", scope: "all", limit: 20 });
+      expect(lastCall?.[1]).toEqual({ q: "auth", scope: "all", limit: 20, signal: expect.any(AbortSignal) });
     });
 
     flushSync(() => {
@@ -778,6 +784,7 @@ describe("Search page", () => {
     await new Promise((resolve) => setTimeout(resolve, 350));
     await waitForAssertion(() => {
       expect(searchApiMock.search).toHaveBeenCalledWith("company-1", {
+        signal: expect.any(AbortSignal),
         q: "auth",
         scope: "all",
         limit: 20,
@@ -803,7 +810,7 @@ describe("Search page", () => {
     await waitForAssertion(() => {
       expect(input.value).toBe("auth");
       const lastCall = searchApiMock.search.mock.calls.at(-1);
-      expect(lastCall?.[1]).toEqual({ q: "auth", scope: "all", limit: 20 });
+      expect(lastCall?.[1]).toEqual({ q: "auth", scope: "all", limit: 20, signal: expect.any(AbortSignal) });
     });
 
     flushSync(() => {
@@ -902,6 +909,7 @@ describe("Search page", () => {
 
     await waitForAssertion(() => {
       expect(searchApiMock.search).toHaveBeenCalledWith("company-1", {
+        signal: expect.any(AbortSignal),
         q: "auth",
         scope: "all",
         limit: 20,
@@ -927,6 +935,7 @@ describe("Search page", () => {
     // First request carries the status filter from the URL.
     await waitForAssertion(() => {
       expect(searchApiMock.search).toHaveBeenCalledWith("company-1", {
+        signal: expect.any(AbortSignal),
         q: "auth",
         scope: "all",
         limit: 20,
@@ -951,7 +960,7 @@ describe("Search page", () => {
     // After removal the search re-fires with no status filter.
     await waitForAssertion(() => {
       const lastCall = searchApiMock.search.mock.calls.at(-1);
-      expect(lastCall?.[1]).toEqual({ q: "auth", scope: "all", limit: 20 });
+      expect(lastCall?.[1]).toEqual({ q: "auth", scope: "all", limit: 20, signal: expect.any(AbortSignal) });
     });
 
     flushSync(() => {
