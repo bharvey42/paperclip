@@ -4,6 +4,10 @@ import { authApi } from "../api/auth";
 import { inboxDismissalsApi } from "../api/inboxDismissals";
 import { inboxStatusApi } from "../api/inboxStatus";
 import { queryKeys } from "../lib/queryKeys";
+import {
+  filterLocalInboxArchivedIssues,
+  useLocalInboxArchiveIssueIds,
+} from "../lib/inboxArchiveCache";
 import { usePublishSharedQueryData, useSharedPollingQuery } from "./useSharedPolling";
 import {
   buildInboxDismissedAtByKey,
@@ -18,7 +22,7 @@ import {
 
 const INBOX_BADGE_HOT_PATH_STALE_MS = 30_000;
 
-export function useDismissedInboxAlerts(companyId: string | null | undefined) {
+export function useDismissedInboxAlerts(companyId?: string | null) {
   const [dismissed, setDismissed] = useState<Set<string>>(loadDismissedInboxAlerts);
 
   useEffect(() => {
@@ -174,6 +178,7 @@ export function useReadInboxItems(companyId: string | null | undefined) {
 }
 
 export function useInboxBadge(companyId: string | null | undefined) {
+  const locallyArchivedIssueIds = useLocalInboxArchiveIssueIds(companyId);
   const { dismissed: dismissedAlerts } = useDismissedInboxAlerts(companyId);
   const { dismissedAtByKey } = useInboxDismissals(companyId);
   const { data: session } = useQuery({
@@ -205,9 +210,15 @@ export function useInboxBadge(companyId: string | null | undefined) {
   const joinRequests = (inboxStatus?.joinRequests ?? []) as any;
   const dashboard = inboxStatus?.summary;
   const heartbeatRuns = inboxStatus?.failedRuns ?? [];
+  const mineIssuesRaw = inboxStatus?.myIssues ?? [];
+  // `/inbox-status` already applies the server-side `inboxArchivedByUserId`
+  // filter; this drops issues archived locally that the server has not caught
+  // up on yet, so a just-archived row cannot flash back into the badge.
   const mineIssues = useMemo(
-    () => getRecentTouchedIssues(inboxStatus?.myIssues ?? []),
-    [inboxStatus?.myIssues],
+    () => getRecentTouchedIssues(filterLocalInboxArchivedIssues(companyId, mineIssuesRaw)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- locallyArchivedIssueIds is the
+    // reactive handle for the archive cache that filterLocalInboxArchivedIssues reads.
+    [companyId, locallyArchivedIssueIds, inboxStatus?.myIssues],
   );
   const currentUserId = session?.user.id ?? session?.session.userId ?? null;
 
